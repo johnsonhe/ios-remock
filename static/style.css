@@ -562,6 +562,8 @@ footer a:hover { text-decoration: underline; }
 .v3-document-image { height:115px; border-radius:8px; margin-top:10px; }
 .v3-check-summary { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:13px; border-radius:13px; color:var(--accent-ink); background:var(--accent); }
 .v3-check-summary .v3-feature-copy > strong { font-size:24px; }
+.v3-check-status { display:grid; justify-items:center; gap:4px; flex:none; }
+.v3-check-status small { font-size:8px; font-weight:750; }
 .v3-ring { display:grid; place-items:center; width:62px; height:62px; border-radius:100%; flex:none; background: conic-gradient(var(--accent-ink) var(--progress),#ffffff8c 0); }
 .v3-ring strong { display:grid; place-items:center; width:48px; height:48px; border-radius:100%; background:var(--accent); font-size:14px; }
 .v3-check { background:transparent; border:1px solid var(--subtle); border-radius:100%; width:19px; height:19px; }

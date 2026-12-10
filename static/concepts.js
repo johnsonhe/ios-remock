@@ -192,11 +192,13 @@
     },
     checklist(screen) {
       const banner = node('div','v3-check-summary');
+      const status = node('div','v3-check-status');
       const progress = node('div','v3-ring');
       const done = screen.rows.filter(row => row.symbol === 'check').length;
       progress.style.setProperty('--progress',done / screen.rows.length * 100 + '%');
       progress.append(node('strong','',done + '/' + screen.rows.length));
-      banner.append(featureCopy(screen),progress);
+      status.append(progress,node('small','','Shown items'));
+      banner.append(featureCopy(screen),status);
       return [banner,renderRows(screen,'checklist')];
     },
     analytics(screen) {

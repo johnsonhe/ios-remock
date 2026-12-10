@@ -201,7 +201,9 @@ Choose the layout by the visual experience, then choose a coherent palette, typo
 - player: focused listening, speaking or timed session. Feature is the active item; rows are chapters or prompts.
 - reader: document or focused reading experience. Feature title and detail are the actual note and its body;
   feature label is a short folder or sync status. Rows are related notes or references.
-- checklist: large progress summary, then grouped to-dos. Put completed rows first with symbol check.
+- checklist: progress ring calculated from the displayed rows, then to-dos. Put completed rows first
+  with symbol check. Use a short checklist name for the feature title. Keep numeric progress out of
+  the title and detail to avoid contradicting the ring.
 - analytics: chart-first dashboard. Feature title is the main value; series has seven numbers; rows are insights.
 - calendar: scheduling grid with example days marked. Feature title is the month and year; series holds day numbers;
   rows are the selected day's agenda. Choose a month for the sample calendar.
