@@ -20,9 +20,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import apple
+import research
 import memory
 import studio
-import research
 import store
 
 ROOT = Path(__file__).parent
@@ -62,6 +62,8 @@ async def response_headers(request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    if request.url.path.startswith("/api/workspace") or request.url.path == "/chat/stream":
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 
