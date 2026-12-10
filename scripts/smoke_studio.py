@@ -46,7 +46,7 @@ with httpx.Client(base_url=base, timeout=290) as client:
     result.raise_for_status()
     finished = result.json()
     assert finished["approval"]["proposal_id"] == finished["prototype"]["proposal_id"] == pick["id"]
-    assert finished["prototype"]["spec"]["format"] == "app_screens_v2"
+    assert finished["prototype"]["spec"]["format"] == "app_screens_v3"
     assert len(finished["prototype"]["spec"]["screens"]) == 2
     assert set(finished["prototypes"]) == {str(pick["id"])}
     first = finished["prototype"]
@@ -57,6 +57,9 @@ with httpx.Client(base_url=base, timeout=290) as client:
     assert set(finished["prototypes"]) == {str(pick["id"]), str(second_id)}
     assert finished["prototypes"][str(pick["id"])] == first
     assert finished["prototype"]["proposal_id"] == second_id
+    first_layout = first["spec"]["screens"][0]["layout"]
+    second_layout = finished["prototype"]["spec"]["screens"][0]["layout"]
+    assert first_layout != second_layout
     for proposal_id, value in [(pick["id"], 8), (second_id, 6)]:
         response = client.post("/api/workspace/feedback", headers=headers, json={"proposal_id": proposal_id, "rating": value})
         response.raise_for_status()

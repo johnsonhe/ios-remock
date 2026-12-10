@@ -157,7 +157,8 @@
 
   function renderMockup(proposal, prototype, key, upgrade) {
     const {spec, elapsed, usage} = prototype;
-    const redesigned = spec.format === 'app_screens_v2';
+    const latest = spec.format === 'app_screens_v3';
+    const redesigned = latest || spec.format === 'app_screens_v2';
     const wrapper = node('div', 'mockup-stage' + (redesigned ? ' concept-stage' : ''));
     const details = node('div', 'mockup-details');
     details.append(node('h2', '', 'App mockup'), node('h3', '', proposal.name),
@@ -187,15 +188,18 @@
     };
     ratingLabel.append(rating);
     details.append(ratingLabel, submitRating);
+    if (!latest) {
+      const upgradeButton = node('button', 'primary-button', 'Upgrade mockup');
+      upgradeButton.onclick = () => upgrade(upgradeButton);
+      details.append(upgradeButton);
+    }
     if (redesigned) {
       const screens = node('div', 'concept-screens');
-      spec.screens.forEach((screen, index) => screens.append(renderScreen(spec, screen, index)));
+      const renderer = latest ? window.renderConceptScreen : renderScreen;
+      spec.screens.forEach((screen, index) => screens.append(renderer(spec, screen, index)));
       wrapper.append(details, screens);
       return wrapper;
     }
-    const upgradeButton = node('button', 'primary-button', 'Upgrade mockup');
-    upgradeButton.onclick = () => upgrade(upgradeButton);
-    details.append(upgradeButton);
     const phone = node('div', 'mockup-phone theme-' + spec.theme);
     phone.append(node('div', 'mockup-notch'), node('h3', '', spec.title), node('p', '', spec.subtitle));
     const form = node('form', 'mockup-controls');

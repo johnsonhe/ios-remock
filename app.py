@@ -268,7 +268,7 @@ async def generate_prototype(request: Request, approval: Approval):
         raise HTTPException(422, "Choose a proposal in this workspace.")
     proposal_id = str(selected["id"])
     existing = saved["prototypes"].get(proposal_id)
-    if existing and (not approval.upgrade or existing["spec"].get("format") == "app_screens_v2"):
+    if existing and (not approval.upgrade or existing["spec"].get("format") == studio.MOCKUP_FORMAT):
         return saved
     if mockup_in_progress(saved):
         raise HTTPException(409, "A mockup is already generating in this workspace. Try again shortly.")
@@ -286,7 +286,12 @@ async def generate_prototype(request: Request, approval: Approval):
         saved["approvals"][proposal_id] = decision
         generation = await update_workspace(key, saved, generation)
         try:
-            spec = await studio.prototype(selected)
+            used_layouts = [
+                item["spec"]["screens"][0]["layout"]
+                for other_id, item in saved["prototypes"].items()
+                if other_id != proposal_id and item["spec"].get("format") == studio.MOCKUP_FORMAT
+            ]
+            spec = await studio.prototype(selected, used_layouts)
         except Exception as exc:
             decision["started_at"] = 0
             decision.pop("upgrading", None)

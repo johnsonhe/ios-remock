@@ -25,7 +25,7 @@ iOS ReMock is a separate final-project application with its own repository, serv
 
 The bundled snapshot has 69 app listings, 6,650 app-identified Apple reviews, and 155,933 unattributed Mendeley reviews. See the [manifest](data/manifest.json) for source attribution, data collection, counts, and cleaning. The pooled corpus lacks app and category identifiers. Semantic retrieval indexes the packaged identified reviews. Newly fetched or pooled reviews remain searchable by keyword. [MiniLM provenance](data/encoder/NOTICE.md)
 
-Reviews report individual experiences. Listings contain developer claims. The samples can inform prototype hypotheses. Market saturation, demand, and revenue require other evidence. The mockup renderer interprets a structured specification as two static iOS concept screens. Older saved previews can be redesigned using **Upgrade mockup**. Sample labels, metrics, and activity are illustrative.
+Reviews report individual experiences. Listings contain developer claims. The samples can inform prototype hypotheses. Market saturation, demand, and revenue require other evidence. The mockup renderer chooses from maps, editorial photo layouts, players, readers, checklists, charts, and calendars. It renders two static iOS concept screens with different layouts. Each proposal in a workspace gets a distinct lead layout. Illustrative artwork is bundled with the app. Older saved previews can be redesigned using **Upgrade mockup**. Sample labels, metrics, and activity are illustrative.
 
 ## Verification
 
@@ -47,4 +47,4 @@ The app uses Gemini 3.5 Flash for planning, reports, evidence checks, proposal d
 
 Local memory is stored in `data/workspaces/`. The deployed service uses the private bucket configured by `WORKSPACE_BUCKET`. Treat the workspace key like a private link. Build the review embeddings again using `uv run python scripts/build_index.py` if you update the packaged snapshot.
 
-The [Cloud Build pipeline](cloudbuild.yaml) deploys pushes to `main`. The [trigger definition](deploy/trigger.json) points to the separate iOS ReMock repository. The Docker image ships the data and prebuilt semantic index. Cloud Run permits 300 seconds per request. The research and proposal phase has a 270-second limit, and the approved prototype call has a 60-second limit.
+The [Cloud Build pipeline](cloudbuild.yaml) deploys pushes to `main`. The [trigger definition](deploy/trigger.json) points to the separate iOS ReMock repository. The Docker image ships the data and prebuilt semantic index. Cloud Run permits 300 seconds per request. The research and proposal phase has a 270-second limit, and the approved prototype call has a 85-second limit.
