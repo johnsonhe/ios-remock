@@ -85,12 +85,83 @@
     return line;
   }
 
-  function renderMockup(proposal, prototype, key) {
+  const marks = {spark:'✦', check:'✓', clock:'◷', note:'▤', heart:'♡', wave:'≈', grid:'▦', bolt:'↯'};
+
+  function renderScreen(spec, screen, activeIndex) {
+    const phone = node('div', 'concept-phone palette-' + spec.palette + ' appearance-' + spec.appearance);
+    phone.setAttribute('aria-label', screen.heading + ' preview');
+    const status = node('div', 'concept-status');
+    status.append(node('span', '', '9:41'), node('span', 'concept-island'), node('span', '', '▴ ▰'));
+    status.setAttribute('aria-hidden', 'true');
+    phone.append(status);
+
+    const top = node('div', 'concept-top');
+    top.append(node('span', 'concept-mark', marks[screen.motif]), node('span', '', spec.title),
+      node('span', 'concept-initial', 'JD'));
+    phone.append(top, node('h3', 'concept-title', screen.heading), node('p', 'concept-caption', screen.caption));
+
+    const hero = node('div', 'concept-hero hero-' + screen.hero_style);
+    hero.append(node('div', 'concept-hero-label', screen.hero_label), node('strong', '', screen.hero_title),
+      node('div', 'concept-hero-detail', screen.hero_detail));
+    const values = screen.chart.map(value => Math.max(0, Math.min(100, value)));
+    if (screen.hero_style === 'bars' && values.length) {
+      const bars = node('div', 'concept-bars');
+      bars.setAttribute('aria-hidden', 'true');
+      for (const value of values) {
+        const bar = node('i');
+        bar.style.height = Math.max(10, value) + '%';
+        bars.append(bar);
+      }
+      hero.append(bars);
+    } else if (screen.hero_style === 'progress' && values.length) {
+      const track = node('div', 'concept-progress');
+      const fill = node('i');
+      fill.style.width = values[0] + '%';
+      track.append(fill);
+      hero.append(track);
+    } else {
+      const art = node('div', 'concept-art', marks[screen.motif]);
+      art.setAttribute('aria-hidden', 'true');
+      hero.append(art);
+    }
+    phone.append(hero);
+    const metrics = node('div', 'concept-metrics');
+    for (const item of screen.metrics) {
+      const metric = node('div');
+      metric.append(node('strong', '', item.value), node('span', '', item.label));
+      metrics.append(metric);
+    }
+    phone.append(metrics);
+    phone.append(node('h4', 'concept-section', screen.section));
+    const list = node('div', 'concept-rows');
+    for (const item of screen.rows) {
+      const row = node('div', 'concept-row');
+      const labels = node('div');
+      labels.append(node('strong', '', item.title), node('span', '', item.detail));
+      row.append(node('span', 'concept-row-mark', marks[item.symbol]), labels, node('span', 'concept-trailing', item.trailing));
+      list.append(row);
+    }
+    phone.append(list, node('div', 'concept-action', screen.primary_action + '  →'));
+
+    const tabs = node('div', 'concept-tabs');
+    [...spec.screens.map((item, index) => ({label:item.tab, mark:marks[item.motif], active:index === activeIndex})),
+     {label:'Profile', mark:'◉', active:false}].forEach(tab => {
+      const item = node('span', tab.active ? 'active' : '');
+      item.append(node('b', '', tab.mark), node('small', '', tab.label));
+      tabs.append(item);
+    });
+    phone.append(tabs, node('div', 'concept-home-indicator'));
+    return phone;
+  }
+
+  function renderMockup(proposal, prototype, key, upgrade) {
     const {spec, elapsed, usage} = prototype;
-    const wrapper = node('div', 'mockup-stage');
+    const redesigned = spec.format === 'app_screens_v2';
+    const wrapper = node('div', 'mockup-stage' + (redesigned ? ' concept-stage' : ''));
     const details = node('div', 'mockup-details');
-    details.append(node('h2', '', 'Your interactive mockup'), node('h3', '', proposal.name),
-      node('p', '', spec.walkthrough), node('p', 'muted', 'Interactions are simulated in this browser.'),
+    details.append(node('h2', '', 'App mockup'), node('h3', '', proposal.name),
+      node('p', '', redesigned ? spec.rationale : spec.walkthrough),
+      node('p', 'muted', redesigned ? 'Concept screens with sample content.' : 'Saved form preview.'),
       node('p', '', 'Next test · ' + proposal.test), usageLine(usage, elapsed));
     for (const note of proposal.supporting) details.append(citedNote('Design evidence', note));
     const ratingLabel = node('label', 'mockup-rating', 'How useful is this mockup? ');
@@ -115,6 +186,15 @@
     };
     ratingLabel.append(rating);
     details.append(ratingLabel, submitRating);
+    if (redesigned) {
+      const screens = node('div', 'concept-screens');
+      spec.screens.forEach((screen, index) => screens.append(renderScreen(spec, screen, index)));
+      wrapper.append(details, screens);
+      return wrapper;
+    }
+    const upgradeButton = node('button', 'primary-button', 'Upgrade mockup');
+    upgradeButton.onclick = () => upgrade(upgradeButton);
+    details.append(upgradeButton);
     const phone = node('div', 'mockup-phone theme-' + spec.theme);
     phone.append(node('div', 'mockup-notch'), node('h3', '', spec.title), node('p', '', spec.subtitle));
     const form = node('form', 'mockup-controls');
@@ -192,9 +272,43 @@
       viewButtons.forEach((button, proposalId) => {
         button.setAttribute('aria-pressed', String(proposalId === id));
       });
-      const panel = renderMockup(proposal, prototypes[id], key);
+      const panel = renderMockup(proposal, prototypes[id], key, button => generate(proposal, button, true));
       preview.replaceChildren(panel);
       if (scroll) panel.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+
+    let generating = false;
+    async function generate(proposal, button, upgrade = false) {
+      if (generating || !window.confirm('Generate a new app mockup for ' + proposal.name + '?')) return;
+      generating = true;
+      const previousLabel = button.textContent;
+      button.textContent = 'Generating…';
+      button.disabled = true;
+      generateButtons.forEach(candidate => {candidate.disabled = true;});
+      status.textContent = 'Designing screens for ' + proposal.name + '…';
+      try {
+        const updated = await request('/prototype', key, {proposal_id:proposal.id, upgrade});
+        if (view === version) {
+          show(updated, key, proposal.id);
+          target.querySelector('.mockup-stage')?.scrollIntoView({behavior:'smooth', block:'start'});
+        }
+      } catch (error) {
+        if (view !== version) return;
+        try {
+          const latest = await request('', key);
+          if (view === version) {
+            show(latest, key, previewId);
+            target.querySelector('.studio-status').textContent = error.message;
+          }
+        } catch {
+          status.textContent = error.message;
+        }
+      } finally {
+        generating = false;
+        button.disabled = false;
+        button.textContent = previousLabel;
+        generateButtons.forEach(candidate => {candidate.disabled = false;});
+      }
     }
 
     for (const proposal of saved.proposals) {
@@ -222,30 +336,7 @@
       } else {
         const choose = node('button', 'primary-button', approved ? 'Retry mockup' : 'Prototype this idea');
         generateButtons.push(choose);
-        choose.onclick = async () => {
-          if (!window.confirm('Generate a mockup for ' + proposal.name + '?')) return;
-          generateButtons.forEach(button => {button.disabled = true;});
-          status.textContent = 'Generating the mockup for ' + proposal.name + '…';
-          try {
-            const updated = await request('/prototype', key, {proposal_id:proposal.id});
-            if (view === version) {
-              show(updated, key, proposal.id);
-              target.querySelector('.mockup-stage')?.scrollIntoView({behavior:'smooth', block:'start'});
-            }
-          } catch (error) {
-            if (view !== version) return;
-            try {
-              const latest = await request('', key);
-              if (view === version) {
-                show(latest, key, previewId);
-                target.querySelector('.studio-status').textContent = error.message;
-              }
-            } catch {
-              status.textContent = error.message;
-              generateButtons.forEach(button => {button.disabled = false;});
-            }
-          }
-        };
+        choose.onclick = () => generate(proposal, choose);
         card.append(choose);
       }
       grid.append(card);

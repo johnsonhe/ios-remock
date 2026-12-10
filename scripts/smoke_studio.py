@@ -32,7 +32,7 @@ with httpx.Client(base_url=base, timeout=290) as client:
     created = done["workspace"]
     key = created.pop("key")
     headers = {"Authorization": "Bearer " + key}
-    assert len(created["proposals"]) in (2, 3)
+    assert len(created["proposals"]) == 3
     assert not created["approvals"] and not created["prototypes"]
     assert any(c["name"] == "hybrid_reviews" and c["result"].get("reviews") for c in done["result"]["tool_calls"])
     assert client.get("/api/workspace").status_code == 404
@@ -46,7 +46,8 @@ with httpx.Client(base_url=base, timeout=290) as client:
     result.raise_for_status()
     finished = result.json()
     assert finished["approval"]["proposal_id"] == finished["prototype"]["proposal_id"] == pick["id"]
-    assert finished["prototype"]["spec"]["inputs"]
+    assert finished["prototype"]["spec"]["format"] == "app_screens_v2"
+    assert len(finished["prototype"]["spec"]["screens"]) == 2
     assert set(finished["prototypes"]) == {str(pick["id"])}
     first = finished["prototype"]
     second_id = created["recommended_id"]
@@ -66,7 +67,7 @@ with httpx.Client(base_url=base, timeout=290) as client:
     repeated = client.post("/api/workspace/prototype", headers=headers, json={"proposal_id": pick["id"]})
     assert repeated.status_code == 200 and repeated.json() == finished
     for prototype in finished["prototypes"].values():
-        print("Mockup:", prototype["spec"]["title"], "→", prototype["spec"]["action"], flush=True)
+        print("Mockup:", prototype["spec"]["title"], "→", [screen["heading"] for screen in prototype["spec"]["screens"]], flush=True)
     print("Verified in", round(time.monotonic() - start, 2), "seconds", flush=True)
     if args.output:
         args.output.write_text(json.dumps({"workspace": finished, "elapsed": done["elapsed"]}, ensure_ascii=False, indent=2))

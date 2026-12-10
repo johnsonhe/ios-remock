@@ -2,14 +2,14 @@
 
 [Open iOS ReMock](https://ios-remock-jh5102-773581043508.northamerica-northeast2.run.app/)
 
-iOS ReMock helps independent iOS developers turn App Store feedback into something they can test. Ask about a category, a few competitors, or an idea. The research team retrieves listings and reviews, checks the cited report, and drafts two or three ideas. A separate judge scores each proposal against a rubric. Generate an interactive, single-screen prototype for any proposal you choose, then switch between saved mockups to compare them.
+iOS ReMock helps independent iOS developers turn App Store feedback into something they can test. Ask about a category, a few competitors, or an idea. The research team retrieves listings and reviews, checks the cited report, and drafts three ideas. A separate judge scores each proposal against a rubric. Generate a polished pair of concept screens for any proposal you choose, then switch between saved mockups to compare them.
 
 iOS ReMock is a separate final-project application with its own repository, service, and storage. It reuses App Atlas's research engine and packaged evidence. The proposal comparison, hybrid retrieval, judging, approval, durable workspaces, and prototype experience were built for this project. **Research only** retains the earlier cited reports, live tool activity, app explorer, coverage, saved reports, and exports.
 
 ## Three grader tasks
 
-1. **Compare proposals.** From Research, choose **What’s behind the paywall?** and leave **Research & prototype** selected. Click **Start**. Expect a cited research report and two or three proposal cards. Open a card's judge score to see evidence, differentiation, feasibility, and a short explanation. Click a source ID to inspect the review behind a proposal. The recommended idea is highlighted.
-2. **Override the judge.** In the same run, choose **Prototype this idea** on a different proposal and confirm the choice. Fill the controls in its phone preview and press its primary button. The screen displays feedback and your entered values. Generate a second mockup from another card, then click **View mockup** on either card to switch previews. Each new mockup requires your approval.
+1. **Compare proposals.** From Research, choose **What’s behind the paywall?** and leave **Research & prototype** selected. Click **Start**. Expect a cited research report and three proposal cards. Open a card's judge score to see evidence, differentiation, feasibility, and a short explanation. Click a source ID to inspect the review behind a proposal. The recommended idea is highlighted.
+2. **Override the judge.** In the same run, choose **Prototype this idea** on a different proposal and confirm the choice. Inspect its two concept screens for the main experience and a detail or outcome, with sample content specific to the proposal. Generate a second mockup from another card, then click **View mockup** on either card to switch previews. Each new mockup requires your approval.
 3. **Resume a project.** From the proposal page, use **Copy workspace key**. Refresh the page and go to **Saved reports → Prototype workspaces**. Reopen the workspace or paste its key and click **Reopen**. Expect the same proposals, recommendation, and all generated mockups. Try rating each mockup and reopen to see its own rating retained.
 
 ## Class concepts
@@ -25,7 +25,7 @@ iOS ReMock is a separate final-project application with its own repository, serv
 
 The bundled snapshot has 69 app listings, 6,650 app-identified Apple reviews, and 155,933 unattributed Mendeley reviews. See the [manifest](data/manifest.json) for source attribution, data collection, counts, and cleaning. The pooled corpus lacks app and category identifiers. Semantic retrieval indexes the packaged identified reviews. Newly fetched or pooled reviews remain searchable by keyword. [MiniLM provenance](data/encoder/NOTICE.md)
 
-Reviews report individual experiences. Listings contain developer claims. The samples can inform prototype hypotheses. Market saturation, demand, and revenue require other evidence. The prototype renderer interprets a structured specification using fixed browser controls. It never executes generated JavaScript or triggers external actions.
+Reviews report individual experiences. Listings contain developer claims. The samples can inform prototype hypotheses. Market saturation, demand, and revenue require other evidence. The mockup renderer interprets a structured specification as two static iOS concept screens. Older saved previews can be redesigned using **Upgrade mockup**. Sample labels, metrics, and activity are illustrative.
 
 ## Verification
 

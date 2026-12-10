@@ -70,3 +70,25 @@ async def test_pending_approval_prevents_conflicting_writes(workspace_storage, m
 
         monkeypatch.setattr(app.studio, "prototype", retry)
         assert (await client.post("/api/workspace/prototype", json={"proposal_id": 2})).status_code == 200
+
+
+async def test_upgrade_preserves_existing_preview_until_success(workspace_storage, monkeypatch):
+    key = workspace_storage
+    original = {"proposal_id": 1, "spec": {"title": "Original"}}
+    await memory.write(key, {"proposals": [{"id": 1}], "recommended_id": 1, "prototype": original, "rating": 7})
+
+    async def redesign(proposal):
+        pending, _ = await memory.read(key)
+        assert pending["prototypes"]["1"]["spec"] == original["spec"]
+        assert pending["approvals"]["1"]["upgrading"] is True
+        return {"format": "app_screens_v2"}
+
+    monkeypatch.setattr(app.studio, "prototype", redesign)
+    async with AsyncClient(transport=ASGITransport(app=app.app), base_url="http://test",
+                           headers={"Authorization": f"Bearer {key}"}) as client:
+        response = await client.post("/api/workspace/prototype", json={"proposal_id": 1, "upgrade": True})
+        assert response.status_code == 200
+        saved = response.json()
+        assert saved["prototypes"]["1"]["spec"]["format"] == "app_screens_v2"
+        assert saved["prototypes"]["1"]["rating"] == 7
+        assert not saved["approvals"]["1"].get("upgrading")

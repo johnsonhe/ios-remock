@@ -207,6 +207,7 @@ async def clear(session_id: str | None = None):
 
 class Approval(BaseModel):
     proposal_id: int = Field(ge=1, le=3)
+    upgrade: bool = False
 
 
 class Feedback(BaseModel):
@@ -252,7 +253,8 @@ async def get_workspace(request: Request):
 def mockup_in_progress(saved):
     cutoff = time.time() - studio.PROTOTYPE_TIMEOUT - 20
     return any(
-        approval.get("started_at", 0) > cutoff and proposal_id not in saved["prototypes"]
+        approval.get("started_at", 0) > cutoff
+        and (proposal_id not in saved["prototypes"] or approval.get("upgrading"))
         for proposal_id, approval in saved["approvals"].items()
     )
 
@@ -265,7 +267,8 @@ async def generate_prototype(request: Request, approval: Approval):
     if not selected:
         raise HTTPException(422, "Choose a proposal in this workspace.")
     proposal_id = str(selected["id"])
-    if proposal_id in saved["prototypes"]:
+    existing = saved["prototypes"].get(proposal_id)
+    if existing and (not approval.upgrade or existing["spec"].get("format") == "app_screens_v2"):
         return saved
     if mockup_in_progress(saved):
         raise HTTPException(409, "A mockup is already generating in this workspace. Try again shortly.")
@@ -278,21 +281,29 @@ async def generate_prototype(request: Request, approval: Approval):
     try:
         # Persist the human decision before making any mockup model call.
         decision = {"proposal_id": selected["id"], "started_at": time.time()}
+        if existing:
+            decision["upgrading"] = True
         saved["approvals"][proposal_id] = decision
         generation = await update_workspace(key, saved, generation)
         try:
             spec = await studio.prototype(selected)
         except Exception as exc:
             decision["started_at"] = 0
+            decision.pop("upgrading", None)
             await update_workspace(key, saved, generation)
             raise HTTPException(502, "Mockup generation could not finish. Retry the approved proposal.") from exc
         prototype = {"proposal_id": selected["id"], "spec": spec, "usage": research.usage_snapshot(),
                      "elapsed": round(time.monotonic() - start, 2)}
+        if existing and "rating" in existing:
+            prototype["rating"] = existing["rating"]
+        decision.pop("upgrading", None)
         saved["prototypes"][proposal_id] = prototype
         # Keep the singular fields pointing to the latest completed mockup for older clients.
         saved["approval"] = decision
         saved["prototype"] = prototype
         saved.pop("rating", None)
+        if "rating" in prototype:
+            saved["rating"] = prototype["rating"]
         await update_workspace(key, saved, generation)
         logging.getLogger("uvicorn.error").info("studio_stage=prototype_ready recommended_selected=%s elapsed_ms=%s",
                                                 selected["id"] == saved["recommended_id"], round((time.monotonic() - start) * 1000))
