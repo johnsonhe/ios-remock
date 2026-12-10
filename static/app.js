@@ -3,7 +3,25 @@
 const $ = (id) => document.getElementById(id);
 const number = (n) => new Intl.NumberFormat('en-US').format(n || 0);
 const state = {overview:null, sessionId:null, controller:null, current:null, sources:new Map(), tools:new Map(), agents:new Map(), timer:null, started:0, drawerReturn:null};
-const labels = {research:'Research', explore:'Explore apps', coverage:'Data & coverage', reports:'Saved reports'};
+const views = new Set(['research', 'explore', 'coverage', 'reports']);
+const resultButtons = [...document.querySelectorAll('[data-result]')];
+
+function selectResult(name) {
+  for (const button of resultButtons) {
+    const active = button.dataset.result === name;
+    button.setAttribute('aria-pressed', String(active));
+    $(button.getAttribute('aria-controls')).hidden = !active;
+  }
+}
+
+function showProposals(visible) {
+  resultButtons[0].hidden = !visible;
+  selectResult(visible ? 'proposals' : 'report');
+}
+
+for (const button of resultButtons) {
+  button.addEventListener('click', () => selectResult(button.dataset.result));
+}
 function node(tag, cls, text) { const e=document.createElement(tag); if(cls)e.className=cls; if(text!==undefined)e.textContent=String(text); return e; }
 function icon(name) { const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); const u=document.createElementNS('http://www.w3.org/2000/svg','use'); u.setAttribute('href','#i-'+name); s.append(u); return s; }
 function safeURL(url) { try { const parsed=new URL(url,location.origin); return ['http:','https:'].includes(parsed.protocol)?parsed.href:'#'; } catch{return '#';} }
@@ -14,18 +32,25 @@ function readSaved() {try {return JSON.parse(localStorage.getItem('ios-remock-re
 function saveList(items) {try {localStorage.setItem('ios-remock-reports',JSON.stringify(items));$('saved-count').textContent=items.length;return true;}catch{toast('This browser is out of storage. Export the report instead.');return false;}}
 
 function showView(view) {
-  if(!labels[view])view='research';
+  if(!views.has(view))view='research';
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('active',e.id==='view-'+view));
-  document.querySelectorAll('.nav-link').forEach(e=>e.classList.toggle('active',e.dataset.view===view));
-  $('page-title').textContent=labels[view];
+  document.querySelectorAll('.nav-link').forEach(link => {
+    const active = link.dataset.view === view;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
   if(view==='explore')loadApps();
   if(view==='reports'){renderSaved();window.remock?.list();}
   if(view==='coverage'&&state.overview)renderCoverage();
 }
-window.addEventListener('hashchange',()=>showView(location.hash.slice(1)));
-$('coverage-shortcut').onclick=$('scope-link').onclick=()=>{location.hash='coverage';};
+window.addEventListener('hashchange', () => {
+  showView(location.hash.slice(1));
+  window.scrollTo(0, 0);
+});
+$('scope-link').onclick=()=>{location.hash='coverage';};
 $('new-research').onclick=()=>{if(state.controller)state.controller.abort();resetResearch();state.sessionId=null;location.hash='research';$('question').focus();};
-function resetResearch() { window.remock?.clear(); clearInterval(state.timer);state.current=null;state.sources.clear();state.tools.clear();state.agents.clear();$('investigation').classList.add('hidden');$('welcome').classList.remove('hidden');$('starter-content').classList.remove('hidden');$('status-message').classList.add('hidden');$('question').value='';setBusy(false); }
+function resetResearch() { showProposals(false); window.remock?.clear(); clearInterval(state.timer);state.current=null;state.sources.clear();state.tools.clear();state.agents.clear();$('investigation').classList.add('hidden');$('welcome').classList.remove('hidden');$('starter-content').classList.remove('hidden');$('status-message').classList.add('hidden');$('question').value='';setBusy(false); }
 document.querySelectorAll('[data-prompt]').forEach(button=>button.onclick=()=>{$('question').value=button.dataset.prompt;$('question').focus();});
 $('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('research-form').requestSubmit();}});
 $('stop-button').onclick=()=>state.controller?.abort();
@@ -33,7 +58,7 @@ function setBusy(busy) {$('start-button').classList.toggle('hidden',busy);$('sto
 
 $('research-form').addEventListener('submit', async event=>{
   event.preventDefault();const question=$('question').value.trim();if(!question||state.controller)return;
-  window.remock?.clear();state.tools.clear();state.sources.clear();state.agents.clear();state.current={question,response:'',sources:[],tool_calls:[],createdAt:new Date().toISOString()};
+  showProposals(false);window.remock?.clear();state.tools.clear();state.sources.clear();state.agents.clear();state.current={question,response:'',sources:[],tool_calls:[],createdAt:new Date().toISOString()};
   $('welcome').classList.add('hidden');$('starter-content').classList.add('hidden');$('investigation').classList.remove('hidden');$('status-message').classList.add('hidden');$('report-actions').classList.add('hidden');$('source-list').classList.add('hidden');$('activity').replaceChildren();$('agent-lanes').replaceChildren();$('tool-count').textContent='0 tools';$('research-question').textContent=question;$('run-state').textContent='Researching';$('run-state').classList.remove('done');
   renderLoading();setBusy(true);state.started=Date.now();state.timer=setInterval(()=>{const e=$('elapsed-time');if(e){const seconds=Math.floor((Date.now()-state.started)/1000);e.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');}},1000);
   const controller=new AbortController();state.controller=controller;
@@ -46,6 +71,7 @@ $('research-form').addEventListener('submit', async event=>{
   } catch(error) {
     const cancelled=error.name==='AbortError';$('run-state').textContent=cancelled?'Stopped':'Could not finish';
     const p=node('p','',cancelled?'Research stopped. You can edit the question and start a new investigation.':error.message);$('report').replaceChildren(node('h2','',cancelled?'Investigation stopped':'Something interrupted this investigation'),p);
+    selectResult('report');
     state.current=null;
   } finally {clearInterval(state.timer);state.controller=null;setBusy(false);}
 });
@@ -64,8 +90,15 @@ function handleEvent(e) {
     $('run-state').textContent=e.status==='complete'?'Research complete':e.status==='clarification'?'Clarification needed':e.status==='timeout'?'Time limit reached':'Incomplete';$('run-state').classList.toggle('done',e.status==='complete');
     if(e.report){renderReport(e.report);renderSources(e.sources);$('report-actions').classList.remove('hidden');$('save-report').replaceChildren(icon('book'),document.createTextNode('Save report'));$('report-meta').textContent=`${e.researchers} researchers · ${number(e.sources.length)} sources · ${Math.round(e.elapsed)}s`;}
     else {const heading=e.status==='clarification'?'Let’s narrow the question':'What happened';$('report').replaceChildren(node('h2','',heading),node('p','',e.result.response));}
-    if(e.workspace)window.remock?.show(e.workspace,e.workspace.key);
-    else if(e.studio_error)window.remock?.notice(e.studio_error);
+    if (e.workspace) {
+      window.remock?.show(e.workspace, e.workspace.key);
+      showProposals(true);
+    } else if (e.studio_error) {
+      window.remock?.notice(e.studio_error);
+      showProposals(true);
+    } else if (!e.report) {
+      selectResult('report');
+    }
     clearInterval(state.timer);
   }
 }
@@ -121,8 +154,8 @@ async function showApp(id){try{const {app,reviews,statistics}=await api('/api/ap
 
 $('save-report').onclick=()=>{if(!state.current?.report)return;const list=readSaved();if(list.some(r=>r.run_id===state.current.run_id)){toast('This report is already saved.');return;}const item={...state.current,tool_calls:state.current.tool_calls.map(c=>({...c,result:JSON.stringify(c.result).length>12000?{note:'Large tool result omitted from saved browser copy; export the full trace before leaving.',preview:JSON.stringify(c.result).slice(0,12000)}:c.result}))};if(saveList([item,...list].slice(0,10))){$('save-report').replaceChildren(icon('check'),document.createTextNode('Saved'));toast('Report saved in this browser.');}};
 function download(name,text,type='text/markdown'){const url=URL.createObjectURL(new Blob([text],{type}));const a=node('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
-$('download-report').onclick=()=>{const d=state.current;if(!d)return;const sourceLines=d.sources.map(s=>`- **${s.id} — ${s.title}**\n  ${s.url||'Computed from the loaded dataset.'}\n  Snapshot: ${location.origin}${s.snapshot_url}`);download('app-atlas-'+d.run_id.slice(0,8)+'.md',d.response+'\n\n## Source register\n\n'+sourceLines.join('\n\n')+'\n\nGenerated: '+d.createdAt+'\n');};
-const traceButton=node('button','secondary-button','Export trace');traceButton.prepend(icon('download'));traceButton.onclick=()=>{if(state.current)download('app-atlas-trace-'+state.current.run_id.slice(0,8)+'.json',JSON.stringify(state.current,null,2),'application/json');};$('report-actions').insertBefore(traceButton,$('report-meta'));
+$('download-report').onclick=()=>{const d=state.current;if(!d)return;const sourceLines=d.sources.map(s=>`- **${s.id} — ${s.title}**\n  ${s.url||'Computed from the loaded dataset.'}\n  Snapshot: ${location.origin}${s.snapshot_url}`);download('ios-remock-'+d.run_id.slice(0,8)+'.md',d.response+'\n\n## Source register\n\n'+sourceLines.join('\n\n')+'\n\nGenerated: '+d.createdAt+'\n');};
+const traceButton=node('button','secondary-button','Export trace');traceButton.prepend(icon('download'));traceButton.onclick=()=>{if(state.current)download('ios-remock-trace-'+state.current.run_id.slice(0,8)+'.json',JSON.stringify(state.current,null,2),'application/json');};$('report-actions').insertBefore(traceButton,$('report-meta'));
 function renderSaved(){const list=readSaved();$('saved-count').textContent=list.length;const target=$('saved-reports');target.replaceChildren();if(!list.length){const e=node('div','empty-state');e.append(icon('book'),node('h2','','A home for useful findings'),node('p','','Run an investigation, then save its report to revisit it here.'));target.append(e);return;}for(const report of list){const c=node('div','saved-card');const text=node('div');text.append(node('h3','',report.report.title),node('small','',new Date(report.createdAt).toLocaleDateString()+' · '+report.sources.length+' sources'),node('p','',report.question));const actions=node('div','saved-actions');const open=node('button','secondary-button','Open report');open.onclick=()=>{if(state.controller){toast('Finish or stop the current investigation first.');return;}resetResearch();state.current=report;state.sources=new Map(report.sources.map(s=>[s.id,s]));$('welcome').classList.add('hidden');$('starter-content').classList.add('hidden');$('investigation').classList.remove('hidden');$('research-question').textContent=report.question;$('run-state').textContent='Saved report';$('run-state').classList.add('done');$('activity').replaceChildren();state.tools.clear();for(const call of report.tool_calls||[])renderTool(call);renderReport(report.report);renderSources(report.sources);$('report-actions').classList.remove('hidden');$('report-meta').textContent=report.sources.length+' sources · saved locally';location.hash='research';};const remove=node('button','icon-button');remove.append(icon('close'));remove.setAttribute('aria-label','Remove saved report '+report.report.title);remove.onclick=()=>{saveList(readSaved().filter(r=>r.run_id!==report.run_id));renderSaved();};actions.append(open,remove);c.append(text,actions);target.append(c);}}
 $('how-it-works').onclick = () => {
   openDrawer('From review to prototype', 'HOW IOS REMOCK WORKS');
@@ -130,7 +163,7 @@ $('how-it-works').onclick = () => {
   for (const [heading, description] of [
     ['Start with a category or idea', 'The Lead sends independent researchers to retrieve app listings and review evidence.'],
     ['Compare proposals', 'Read the review citations and open each judge score to see its reasoning.'],
-    ['Choose one to prototype', 'Confirm any proposal to generate its interactive screen. Reopen it later from Saved reports.'],
+    ['Choose one to prototype', 'Confirm any proposal to generate two concept screens. Reopen it later from Saved reports.'],
     ['Research only', 'Use the workflow menu to get a cited report without generating proposals.'],
   ]) content.append(node('h3', '', heading), node('p', '', description));
 };

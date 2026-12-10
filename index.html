@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Investigate iOS apps with evidence from app listings and customer reviews. Compare products, understand complaints, and explore unmet needs.">
-  <title>iOS ReMock — App Store research</title>
+  <meta name="theme-color" content="#f3f4ec">
+  <meta name="description" content="Explore iOS app ideas, compare evidence-backed proposals, and generate polished concept screens.">
+  <title>iOS ReMock — App Concept Studio</title>
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/app.js" defer></script>
   <script src="/static/studio.js" defer></script>
@@ -25,66 +25,94 @@
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-13h-7Z"/></symbol>
     <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 11a8 8 0 0 1-8 8H7l-4 3V11a9 9 0 0 1 18 0ZM7 9h10M7 13h6"/></symbol>
   </svg>
-  <aside class="sidebar">
-    <a class="brand" href="#research" aria-label="iOS ReMock home">iOS ReMock</a>
-    <button class="new-research" id="new-research"><svg><use href="#i-plus"/></svg>New investigation</button>
-    <p class="nav-label">WORKSPACE</p>
-    <nav aria-label="Main navigation">
-      <a href="#research" data-view="research" class="nav-link active"><svg><use href="#i-search"/></svg>Research<span class="nav-dot"></span></a>
-      <a href="#explore" data-view="explore" class="nav-link"><svg><use href="#i-grid"/></svg>Explore apps</a>
-      <a href="#reports" data-view="reports" class="nav-link"><svg><use href="#i-book"/></svg>Saved reports<span id="saved-count" class="nav-count">0</span></a>
-      <a href="#coverage" data-view="coverage" class="nav-link"><svg><use href="#i-data"/></svg>Data & coverage</a>
-    </nav>
-    <div class="sidebar-note"><button class="text-button" id="how-it-works">How it works</button></div>
-    <div class="sidebar-bottom"><span class="connection-dot"></span><span id="connection-label">Loading snapshot</span><span class="version">v1.0</span></div>
-    <div class="profile"><span><strong>Research workspace</strong><small>App research and prototyping</small></span></div>
-  </aside>
+  <header class="site-header">
+    <div class="site-bar">
+      <a class="brand" href="#research" aria-label="iOS ReMock home"><span class="brand-mark" aria-hidden="true"><svg><use href="#i-grid"/></svg></span><span>iOS ReMock</span></a>
+      <nav aria-label="Main navigation">
+        <a href="#research" data-view="research" class="nav-link active">Studio</a>
+        <a href="#explore" data-view="explore" class="nav-link">App library</a>
+        <a href="#reports" data-view="reports" class="nav-link">Saved reports<span id="saved-count" class="nav-count" aria-label="Saved research reports">0</span></a>
+      </nav>
+      <button class="new-research" id="new-research"><svg><use href="#i-plus"/></svg><span>New project</span></button>
+    </div>
+  </header>
   <main>
-    <header class="topbar"><div class="breadcrumb"><span>Workspace</span><span class="slash">/</span><strong id="page-title">Research</strong></div><div class="top-right"><span class="store-badge">iOS App Store</span><button id="coverage-shortcut" class="icon-button" aria-label="View data coverage"><svg><use href="#i-data"/></svg></button></div></header>
-
     <section id="view-research" class="view active">
       <div id="welcome" class="welcome">
-        <h1>Find an app worth prototyping.</h1>
-        <p class="hero-description">Use App Store reviews to compare ideas, choose one, and try its core interaction.</p>
+        <div class="hero-copy">
+          <p class="eyebrow hero-label">iOS APP CONCEPT STUDIO</p>
+          <h1>From idea to<br><em>app concept.</em></h1>
+          <p>Find signals in App Store reviews, compare three proposals, and turn your pick into an iOS mockup.</p>
+          <button class="text-button hero-help" id="how-it-works">How it works <span aria-hidden="true">↗</span></button>
+        </div>
+        <figure class="hero-preview" aria-label="Example surf app mockup">
+          <div class="hero-device" aria-hidden="true">
+            <div class="demo-status"><span>9:41</span><i></i><span>▰</span></div>
+            <div class="demo-app"><span>≈</span> Breakline</div>
+            <strong class="demo-heading">Find your break</strong>
+            <div class="demo-forecast">
+              <span>ROCKAWAY BEACH</span>
+              <strong>3–4 <small>ft</small></strong>
+              <div class="demo-tide"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="demo-hours"><span>6 AM</span><span>9 AM</span><span>12 PM</span></div>
+            </div>
+            <div class="demo-readings"><span><b>34 min</b>Drive</span><span><b>Intermediate</b>Skill fit</span></div>
+            <div class="demo-action">View surf window <span>↗</span></div>
+          </div>
+          <figcaption>EXAMPLE MOCKUP</figcaption>
+        </figure>
       </div>
       <div class="research-body">
         <form id="research-form" class="composer">
-          <label class="sr-only" for="question">Your research question</label>
-          <textarea id="question" maxlength="3000" rows="3" placeholder="What kind of iOS app are you considering?" required></textarea>
-          <div class="composer-bottom"><span class="composer-hint"><svg><use href="#i-data"/></svg>Listings + customer reviews</span><label class="workflow-label"><select id="workflow" aria-label="Workflow"><option value="studio">Research & prototype</option><option value="research">Research only</option></select></label><div class="composer-actions"><span class="key-hint">⌘ Enter</span><button id="start-button" class="primary-button" type="submit">Start<svg><use href="#i-arrow"/></svg></button><button id="stop-button" class="secondary-button hidden" type="button">Stop research</button></div></div>
+          <div class="composer-heading"><label for="question">What are you building?</label></div>
+          <textarea id="question" maxlength="3000" rows="2" placeholder="Describe an app idea or a problem you want to explore…" required></textarea>
+          <div class="composer-bottom"><label class="workflow-label"><span>Workflow</span><select id="workflow" aria-label="Workflow"><option value="studio">Research &amp; prototype</option><option value="research">Research only</option></select></label><div class="composer-actions"><button id="start-button" class="primary-button" type="submit">Start<svg><use href="#i-arrow"/></svg></button><button id="stop-button" class="secondary-button hidden" type="button">Stop research</button></div></div>
         </form>
-        <div class="research-caption"><span><span class="connection-dot"></span>Real source data. Cited findings.</span><span>Up to 4½ minutes per investigation</span></div>
         <div id="status-message" class="status-message hidden" role="status" aria-live="polite"></div>
 
         <div id="starter-content">
-          <div class="section-heading"><h2>Try a question</h2></div>
+          <div class="section-heading"><h2>Try a question</h2><span>Pick one to fill in the brief</span></div>
           <div class="prompt-cards">
             <button class="prompt-card" data-prompt="an app that checks local surf conditions and commute from current location and recommendation based on skill level"><span class="prompt-category">Explore an app idea</span><strong>Where should I surf?</strong><p>Compare ways to show surf conditions, travel time, and skill fit.</p><span class="prompt-footer">Surf forecasts<svg><use href="#i-arrow"/></svg></span></button>
             <button class="prompt-card" data-prompt="Find small app ideas for a solo iOS developer based on friction reported in Notion, Evernote, and Todoist US reviews. Focus on reminders, pricing, and offline workflows."><span class="prompt-category">Compare apps</span><strong>What’s behind the paywall?</strong><p>Compare subscription complaints and praised features across productivity apps.</p><span class="prompt-footer">Notion · Evernote · Todoist<svg><use href="#i-arrow"/></svg></span></button>
             <button class="prompt-card" data-prompt="Find focused iOS app opportunities using Spotify and YouTube listings and identified US reviews. Look for problems around playback and organizing content."><span class="prompt-category">Understand feedback</span><strong>When do ads get in the way?</strong><p>Investigate user reports and advertised features in two entertainment apps.</p><span class="prompt-footer">Spotify · YouTube<svg><use href="#i-arrow"/></svg></span></button>
             <button class="prompt-card" data-prompt="Explore a simple accessibility-first iOS app idea for reading or organizing content. Use review evidence about text size, contrast, or screen reader navigation."><span class="prompt-category">Explore unmet needs</span><strong>Who is being left out?</strong><p>Find ideas informed by accessibility feedback.</p><span class="prompt-footer">Accessibility · User experience<svg><use href="#i-arrow"/></svg></span></button>
           </div>
-          <div class="snapshot-strip"><div><span><strong>Source snapshot</strong><small>Loaded data + live app discovery</small></span></div><div class="snapshot-stats"><span><strong id="metric-apps">—</strong><small>apps in snapshot</small></span><span><strong id="metric-reviews">—</strong><small>searchable reviews</small></span><span><strong id="metric-categories">—</strong><small>app categories</small></span></div></div>
-          <p class="scope-note">Explore iOS apps across categories. Review coverage varies by app. <button class="text-button" id="scope-link">See exactly what’s included ↗</button></p>
+          <div class="snapshot-strip">
+            <div class="snapshot-stats"><span><strong id="metric-apps">—</strong> apps</span><span><strong id="metric-reviews">—</strong> reviews</span><span><strong id="metric-categories">—</strong> categories</span></div>
+            <button class="text-button" id="scope-link">Data &amp; coverage ↗</button>
+          </div>
         </div>
 
         <section id="investigation" class="hidden" aria-label="Investigation results">
-          <div class="investigation-heading"><div><span class="eyebrow small">YOUR INVESTIGATION</span><h2 id="research-question"></h2></div><span id="run-state" class="state-badge">Researching</span></div>
-          <div id="agent-lanes" class="agent-lanes" aria-live="polite"></div>
-          <section id="studio-results" class="studio-results hidden" aria-label="Proposals and mockup"></section>
-          <div class="result-layout"><article id="report" class="report-panel"><div class="report-loading"><div class="loading-orbit"></div><h3>Following the evidence</h3><p id="loading-detail">The Lead is defining the research scope.</p><span id="elapsed-time">0:00</span></div></article><aside class="evidence-panel"><div class="evidence-header"><h3>Research activity</h3><span id="tool-count">0 tools</span></div><p class="evidence-explainer">The actual calls made by each agent, with inputs and results.</p><div id="activity" class="activity"></div></aside></div>
-          <div id="report-actions" class="report-actions hidden"><button id="save-report" class="secondary-button"><svg><use href="#i-book"/></svg>Save report</button><button id="download-report" class="secondary-button"><svg><use href="#i-download"/></svg>Export Markdown</button><span id="report-meta"></span></div>
-          <div id="source-list" class="source-list hidden"></div>
+          <div class="investigation-heading"><div><span class="eyebrow">Project brief</span><h2 id="research-question"></h2></div><span id="run-state" class="state-badge" role="status">Researching</span></div>
+          <div class="result-switcher" role="group" aria-label="Investigation views">
+            <button type="button" data-result="proposals" aria-controls="result-proposals" aria-pressed="false" hidden>Proposals &amp; mockups</button>
+            <button type="button" data-result="report" aria-controls="result-report" aria-pressed="true">Research report</button>
+            <button type="button" data-result="activity" aria-controls="result-activity" aria-pressed="false">Activity</button>
+          </div>
+          <div id="result-proposals" class="result-panel" hidden>
+            <section id="studio-results" class="studio-results hidden" aria-label="Proposals and mockup"></section>
+          </div>
+          <div id="result-report" class="result-panel">
+            <article id="report" class="report-panel"></article>
+            <div id="report-actions" class="report-actions hidden"><button id="save-report" class="secondary-button"><svg><use href="#i-book"/></svg>Save report</button><button id="download-report" class="secondary-button"><svg><use href="#i-download"/></svg>Export Markdown</button><span id="report-meta"></span></div>
+            <div id="source-list" class="source-list hidden"></div>
+          </div>
+          <div id="result-activity" class="result-panel" hidden>
+            <div id="agent-lanes" class="agent-lanes" aria-live="polite"></div>
+            <div class="evidence-panel"><div class="evidence-header"><h3>Research activity</h3><span id="tool-count">0 tools</span></div><div id="activity" class="activity"></div></div>
+          </div>
         </section>
       </div>
     </section>
 
-    <section id="view-explore" class="view"><div class="page-heading"><span class="eyebrow small">THE APP LANDSCAPE</span><h1>Explore apps</h1><p>Browse the loaded catalog or discover apps through Apple’s Search API.</p></div><div class="explore-controls"><div class="search-field"><svg><use href="#i-search"/></svg><input id="app-query" type="search" placeholder="Search app names, developers, or descriptions" aria-label="Search apps"></div><select id="category-filter" aria-label="Filter by category"><option value="">All categories</option></select><button id="discover-button" class="secondary-button">Search Apple live<svg><use href="#i-external"/></svg></button></div><p id="explore-status" class="muted">Showing apps from the loaded snapshot.</p><div id="app-grid" class="app-grid"></div></section>
+    <section id="view-explore" class="view"><div class="page-heading"><h1>App library</h1><p>Browse the loaded catalog or discover apps through Apple’s Search API.</p></div><div class="explore-controls"><div class="search-field"><svg><use href="#i-search"/></svg><input id="app-query" type="search" placeholder="Search app names, developers, or descriptions" aria-label="Search apps"></div><select id="category-filter" aria-label="Filter by category"><option value="">All categories</option></select><button id="discover-button" class="secondary-button">Search Apple live<svg><use href="#i-external"/></svg></button></div><p id="explore-status" class="muted">Showing apps from the loaded snapshot.</p><div id="app-grid" class="app-grid"></div></section>
 
-    <section id="view-coverage" class="view"><div class="page-heading"><span class="eyebrow small">KNOW YOUR EVIDENCE</span><h1>Data & coverage</h1><p>What’s loaded, where it came from, and what it can tell you.</p></div><div id="coverage-metrics" class="coverage-metrics"></div><div class="coverage-callout"><svg><use href="#i-book"/></svg><div><strong>Broad discovery. Explicit coverage.</strong><p>The app can discover iOS apps across categories. The packaged data is a bounded snapshot, and each source has different coverage. An absent record is an unknown, not proof that something never happened.</p></div></div><div id="dataset-cards" class="dataset-cards"></div><div class="coverage-bottom"><div><h2>What the data cannot establish</h2><ul id="coverage-limits"></ul></div><div><h2>App categories in this snapshot</h2><div id="category-bars"></div></div></div></section>
+    <section id="view-coverage" class="view"><div class="page-heading"><h1>Data & coverage</h1><p>What’s loaded, where it came from, and what it can tell you.</p></div><div id="coverage-metrics" class="coverage-metrics"></div><div class="coverage-callout"><svg><use href="#i-book"/></svg><div><strong>Broad discovery. Explicit coverage.</strong><p>The app can discover iOS apps across categories. The packaged data is a bounded snapshot, and each source has different coverage. An absent record is an unknown, not proof that something never happened.</p></div></div><div id="dataset-cards" class="dataset-cards"></div><div class="coverage-bottom"><div><h2>What the data cannot establish</h2><ul id="coverage-limits"></ul></div><div><h2>App categories in this snapshot</h2><div id="category-bars"></div></div></div></section>
 
-    <section id="view-reports" class="view"><div class="page-heading"><span class="eyebrow small">KEEP THE USEFUL FINDINGS</span><h1>Saved reports</h1><p>Reopen a prototype workspace or a saved research report.</p></div><div id="saved-workspaces"></div><div id="saved-reports"></div></section>
-    <footer><span>iOS ReMock</span><span>App Store research</span><a href="/docs" target="_blank" rel="noopener">API documentation ↗</a></footer>
+    <section id="view-reports" class="view"><div class="page-heading"><h1>Saved reports</h1><p>Reopen a prototype workspace or a saved research report.</p></div><div id="saved-workspaces"></div><div id="saved-reports"></div></section>
+    <footer><span id="connection-label">Loading sources</span><div><a href="#coverage" id="coverage-shortcut">Data &amp; coverage</a><a href="/docs" target="_blank" rel="noopener">API documentation ↗</a></div></footer>
   </main>
 
   <div id="drawer-overlay" class="drawer-overlay hidden"></div><aside id="drawer" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-title"><div class="drawer-top"><span class="eyebrow small" id="drawer-kind">SOURCE EVIDENCE</span><button id="close-drawer" class="icon-button" aria-label="Close detail panel"><svg><use href="#i-close"/></svg></button></div><div id="drawer-content"></div></aside>

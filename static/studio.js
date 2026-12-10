@@ -43,6 +43,7 @@
     renderReport(saved.report);
     renderSources(saved.sources);
     show(saved, key);
+    showProposals(true);
   }
 
   function list() {
@@ -349,4 +350,5 @@
     clear() {version++;target.classList.add('hidden');target.replaceChildren();},
     notice(message) {target.classList.remove('hidden');target.replaceChildren(node('p', 'studio-status', message));},
   };
+  if (location.hash === '#reports') list();
 })();
