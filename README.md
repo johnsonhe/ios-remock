@@ -27,6 +27,12 @@ The bundled snapshot has 69 app listings, 6,650 app-identified Apple reviews, an
 
 Reviews report individual experiences. Listings contain developer claims. The samples can inform prototype hypotheses. Market saturation, demand, and revenue require other evidence. The prototype renderer interprets a structured specification using fixed browser controls. It never executes generated JavaScript or triggers external actions.
 
+## Verification
+
+Run `uv run python scripts/eval_retrieval.py` to reproduce three scoped, hand-inspected retrieval comparisons. Both methods found the labeled paid-alert and offline notes reviews in the top eight. Hybrid search moved the offline notes result from rank 2 to rank 6. For the playback interruptions query, keyword search found one of three labeled reviews and hybrid search found all three. This small diagnostic set measures those examples only.
+
+Run `uv run python scripts/smoke_studio.py <deployed-url>` for the end-to-end model and storage check. A live-model test using Cloud Storage completed in 70 seconds. The judge recommended proposal 2, and approving proposal 1 generated its LocalVault Notes mockup. The API blocked a conflicting selection, reopened the saved workspace, and persisted its rating. That run used about US$0.157 in research, proposal, and judge tokens and US$0.003 in mockup tokens, at standard global rates. Review embeddings run locally without a per-query API charge.
+
 ## Run and deploy
 
 Use Python 3.11+ and `uv`. Configure Google Cloud application-default credentials with Vertex AI access.
