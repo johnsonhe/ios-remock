@@ -8,7 +8,7 @@ iOS ReMock is a separate final-project application with its own repository, serv
 
 ## Three grader tasks
 
-1. **Compare proposals.** From Research, choose **What’s behind the paywall?** and leave **Research & prototype** selected. Click **Start**. Expect a cited research report and three proposal cards. Open a card's judge score to see evidence, differentiation, feasibility, and a short explanation. Click a source ID to inspect the review behind a proposal. The recommended idea is highlighted.
+1. **Compare proposals.** From Research, choose **Where should I surf?** and leave **Research & prototype** selected. Click **Start**. Expect a cited report and three proposals exploring surf forecasts, travel time, or skill-based recommendations. Open the highlighted proposal's judge score and click a source ID to inspect the evidence. **What’s behind the paywall?** is an alternative example using the packaged productivity reviews.
 2. **Override the judge.** In the same run, choose **Prototype this idea** on a different proposal and confirm the choice. Inspect its two concept screens for the main experience and a detail or outcome, with sample content specific to the proposal. Generate a second mockup from another card, then click **View mockup** on either card to switch previews. Each new mockup requires your approval.
 3. **Resume a project.** From the proposal page, use **Copy workspace key**. Refresh the page and go to **Saved reports → Prototype workspaces**. Reopen the workspace or paste its key and click **Reopen**. Expect the same proposals, recommendation, and all generated mockups. Try rating each mockup and reopen to see its own rating retained.
 
