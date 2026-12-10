@@ -242,3 +242,48 @@ async def test_audit_failure_never_publishes_an_unchecked_report(monkeypatch, fa
     assert "Unchecked finding" not in result["response"]
     assert any(c["name"] == "audit_claims" and c["status"] == "error" for c in result["tool_calls"])
     assert current_run.evidence.items
+
+
+async def test_model_gateway_timeout_retries(monkeypatch):
+    attempts = []
+
+    async def generate_content(**kwargs):
+        attempts.append(kwargs)
+        if len(attempts) == 1:
+            raise research.errors.ServerError(504, {"error": {"message": "Deadline exceeded"}})
+        return SimpleNamespace(usage_metadata=None)
+
+    model_client = SimpleNamespace(aio=SimpleNamespace(models=SimpleNamespace(generate_content=generate_content)))
+    monkeypatch.setattr(research, "client", lambda: model_client)
+    assert await research.generate(research.MODEL, "Short prompt")
+    assert len(attempts) == 2
+
+
+async def test_failed_gap_review_preserves_cited_report(monkeypatch):
+    async def fake_json(model, instruction, prompt, schema):
+        if schema is research.Plan:
+            return research.Plan(scope="App reviews", tasks=[
+                research.Task(topic="Pricing", question="Find complaints"),
+                research.Task(topic="Offline", question="Find useful features"),
+            ])
+        if schema is research.GapCheck:
+            raise research.errors.ServerError(504, {"error": {"message": "Deadline exceeded"}})
+        if schema is research.CitationAudit:
+            return research.CitationAudit()
+        source = next(sid for sid, item in run.evidence.items.items() if item["kind"] == "review")
+        return research.Report(title="Review findings", summary=[
+            research.Claim(text="A reviewer reports a subscription concern.", sources=[source]),
+        ], sections=[], limitations=[])
+
+    async def fake_researcher(run, task, number):
+        await research.execute_tool(run, "search_reviews", {"query": "subscription", "corpus": "identified"})
+        run.findings.append({"findings": "A sampled review was retrieved."})
+
+    monkeypatch.setattr(research, "json_model", fake_json)
+    monkeypatch.setattr(research, "researcher", fake_researcher)
+    run = research.Run("Review an app concept", "deadline-test")
+    result = await research.run_research(run, [])
+    assert run.status == "complete"
+    assert run.researchers == 2
+    assert "A reviewer reports a subscription concern." in result["response"]
+    assert any(event["type"] == "gap_check" and "unavailable" in event["explanation"] for event in run.events)

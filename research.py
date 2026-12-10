@@ -20,7 +20,8 @@ from typing import Any
 
 from dotenv import load_dotenv
 from google import genai
-from google.genai import types
+from google.genai import errors, types
+import httpx
 from pydantic import BaseModel, Field
 
 import apple
@@ -124,8 +125,9 @@ async def generate(model: str, contents: Any, **kwargs):
                     counts["input"] += metadata.prompt_token_count or 0
                     counts["output"] += (metadata.candidates_token_count or 0) + (metadata.thoughts_token_count or 0)
                 return response
-        except Exception as exc:
-            if attempt == 2 or not any(code in str(exc) for code in ("429", "503", "500", "RESOURCE_EXHAUSTED")):
+        except (errors.APIError, httpx.TransportError, TimeoutError) as exc:
+            transient = not isinstance(exc, errors.APIError) or exc.code in {408, 429, 500, 502, 503, 504}
+            if not transient or attempt == 2:
                 raise
             await asyncio.sleep(1 + attempt * 2)
 
@@ -276,6 +278,7 @@ LEAD = COMMON + """
 You are the Lead. Interpret the user's latest question in context. If the request lacks a meaningful research objective (e.g. 'research apps', 'best apps', or 'compare them' without referents), return a concise clarification with 2-3 choices, and NO tasks. Do not ask clarification for a clearly scoped broad question such as recurring subscription complaints across apps.
 For an actionable question, give 2-4 independent research assignments IN THIS SINGLE TURN. Each becomes a research tool call, dispatched concurrently into fresh contexts. Include numeric app IDs when known from the catalog. Assign different jobs, such as advertised features, actual user complaints, numeric comparison/contradictory evidence, or coverage limitations. Researchers can discover apps absent from the snapshot. Do not pre-answer the question.
 Keep the total task scope small enough for a cited report in under 5 minutes. A cross-category request should name a bounded comparison set and disclose its selection.
+In studio mode, interpret a description of an app the user wants to build as a request to research that concept and draft three directions. When the local catalog lacks comparable apps, assign a researcher to discover them with a short App Store query. Other assignments may explore closely related product workflows, clearly labeling analogies. Treat location, travel time, and personal recommendations in a proposed app as design requirements; the research tools do not check live conditions or calculate routes.
 """
 
 RESEARCHER = COMMON + """
@@ -421,7 +424,7 @@ async def conduct(run: Run, history: list[dict]) -> dict:
     run.emit("agent_start", agent="Lead", role="Lead", topic="Define the scope and plan independent research")
     coverage = await run.call("Lead", "get_coverage", {}, lambda: execute_tool(run, "get_coverage", {}))
     catalog = [{"id": a["id"], "name": a["name"], "category": a["category"], "stored_reviews": a["review_sample_count"]} for a in store.search_apps(limit=30)]
-    prompt = json.dumps({"question": run.question, "conversation": history[-6:],
+    prompt = json.dumps({"question": run.question, "conversation": history[-6:], "workflow": run.workflow,
                          "coverage": {k: coverage[k] for k in ("apps", "identified_reviews", "pooled_reviews", "categories", "limits")},
                          "catalog_examples": catalog}, ensure_ascii=False)
     plan = await json_model(MODEL, LEAD, prompt, Plan)
@@ -440,8 +443,18 @@ async def conduct(run: Run, history: list[dict]) -> dict:
         if run.researchers >= MAX_RESEARCHERS:
             break
         run.emit("agent_start", agent="Lead", role="Lead", topic="Check findings for unanswered parts")
-        gap = await json_model(MODEL, COMMON + "You are the Lead reviewing research gaps. Request 0-2 narrowly targeted follow-up tasks ONLY when the findings leave a material unanswered question. Do not repeat completed work. If a missing field cannot be obtained, acknowledge the limitation and mark covered=true. New researchers get fresh contexts. Return covered=true with no tasks when sufficient.",
-                               json.dumps({"question": run.question, "scope": plan.scope, "findings": run.findings, "remaining_researchers": MAX_RESEARCHERS - run.researchers}, ensure_ascii=False), GapCheck)
+        try:
+            # Gap review is optional. Bound it independently so the cited synthesis still runs.
+            async with asyncio.timeout(14 if run.workflow == "studio" else 22):
+                gap = await json_model(MODEL, COMMON + "You are the Lead reviewing research gaps. Request 0-2 narrowly targeted follow-up tasks ONLY when the findings leave a material unanswered question. Do not repeat completed work. If a missing field cannot be obtained, acknowledge the limitation and mark covered=true. New researchers get fresh contexts. Return covered=true with no tasks when sufficient.",
+                                       json.dumps({"question": run.question, "scope": plan.scope, "findings": [
+                                           {**item, "findings": item["findings"][:2400]} for item in run.findings
+                                       ], "remaining_researchers": MAX_RESEARCHERS - run.researchers}, ensure_ascii=False), GapCheck)
+        except (errors.APIError, httpx.TransportError, TimeoutError, ValueError) as exc:
+            print(f"Research {run.id} skipped optional gap review: {type(exc).__name__}", flush=True)
+            run.emit("gap_check", agent="Lead", round=round_number, covered=False, tasks=[],
+                     explanation="The follow-up check was unavailable. The report will use evidence gathered so far.")
+            break
         run.emit("gap_check", agent="Lead", round=round_number, **gap.model_dump())
         if gap.covered or not gap.tasks:
             break
@@ -531,10 +544,15 @@ async def _run_research(run: Run, history: list[dict]) -> dict:
         run.status = "cancelled"
         run.evidence.persist()
         raise
+    except (errors.APIError, httpx.TransportError) as exc:
+        run.status = "error"
+        run.emit("error", message="The model service could not finish the investigation.")
+        result = {"response": "The model service did not finish this investigation. You can still inspect the research activity below. Try again in a moment.", "session_id": run.session_id, "tool_calls": run.tool_calls}
+        print(f"Research {run.id} failed: {type(exc).__name__} {getattr(exc, 'code', '')}", flush=True)
     except Exception as exc:
         run.status = "error"
         run.emit("error", message=f"Research could not finish ({type(exc).__name__}).")
-        result = {"response": "The research service could not complete this request. Your data is still available in Explore and Data & coverage. Please retry in a moment. If this persists, check the model credentials and server logs.", "session_id": run.session_id, "tool_calls": run.tool_calls}
+        result = {"response": "The research service could not complete this investigation. You can inspect the research activity below or try again.", "session_id": run.session_id, "tool_calls": run.tool_calls}
         # Server logs contain type and bounded diagnostics, never application keys.
         print(f"Research {run.id} failed: {type(exc).__name__}: {str(exc)[:500]}", flush=True)
     run.evidence.persist()
