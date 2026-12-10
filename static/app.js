@@ -49,7 +49,25 @@ window.addEventListener('hashchange', () => {
   window.scrollTo(0, 0);
 });
 $('scope-link').onclick=()=>{location.hash='coverage';};
-$('new-research').onclick=()=>{if(state.controller)state.controller.abort();resetResearch();state.sessionId=null;location.hash='research';$('question').focus();};
+function openHome() {
+  const previousRun = state.controller;
+  state.controller = null;
+  previousRun?.abort();
+  resetResearch();
+  state.sessionId = null;
+  if (location.hash === '#research') showView('research');
+  else location.hash = 'research';
+  window.scrollTo(0, 0);
+}
+$('home-link').addEventListener('click', event => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  openHome();
+});
+$('new-research').onclick = () => {
+  openHome();
+  requestAnimationFrame(() => $('question').focus({preventScroll:true}));
+};
 function resetResearch() { showProposals(false); window.remock?.clear(); clearInterval(state.timer);state.current=null;state.sources.clear();state.tools.clear();state.agents.clear();$('investigation').classList.add('hidden');$('welcome').classList.remove('hidden');$('starter-content').classList.remove('hidden');$('status-message').classList.add('hidden');$('question').value='';setBusy(false); }
 document.querySelectorAll('[data-prompt]').forEach(button=>button.onclick=()=>{$('question').value=button.dataset.prompt;$('question').focus();});
 $('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('research-form').requestSubmit();}});
@@ -66,14 +84,21 @@ $('research-form').addEventListener('submit', async event=>{
     const response=await fetch('/chat/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,session_id:state.sessionId,workflow:'studio'}),signal:controller.signal});
     if(!response.ok){const body=await response.json().catch(()=>({detail:'The research service is unavailable.'}));throw new Error(body.detail||'Request failed.');}
     const reader=response.body.getReader();const decoder=new TextDecoder();let buffer='';let finished=false;
-    while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const blocks=buffer.split('\n\n');buffer=blocks.pop();for(const block of blocks){const line=block.split('\n').find(x=>x.startsWith('data: '));if(line){const e=JSON.parse(line.slice(6));handleEvent(e);if(e.type==='done')finished=true;}}}
+    while(true){const {value,done}=await reader.read();if(state.controller!==controller)return;if(done)break;buffer+=decoder.decode(value,{stream:true});const blocks=buffer.split('\n\n');buffer=blocks.pop();for(const block of blocks){const line=block.split('\n').find(x=>x.startsWith('data: '));if(line){const e=JSON.parse(line.slice(6));handleEvent(e);if(e.type==='done')finished=true;}}}
     if(!finished)throw new Error('The connection ended before the report finished. Please try again.');
   } catch(error) {
+    if (state.controller !== controller) return;
     const cancelled=error.name==='AbortError';$('run-state').textContent=cancelled?'Stopped':'Could not finish';
     const p=node('p','',cancelled?'Research stopped. You can edit the question and start a new investigation.':error.message);$('report').replaceChildren(node('h2','',cancelled?'Investigation stopped':'Something interrupted this investigation'),p);
     selectResult('report');
     state.current=null;
-  } finally {clearInterval(state.timer);state.controller=null;setBusy(false);}
+  } finally {
+    if (state.controller === controller) {
+      clearInterval(state.timer);
+      state.controller = null;
+      setBusy(false);
+    }
+  }
 });
 
 function renderLoading() {const wrap=node('div','report-loading');wrap.append(node('div','loading-orbit'),node('h3','','Following the evidence'));const text=node('p','','The Lead is defining the research scope.');text.id='loading-detail';const time=node('span','','0:00');time.id='elapsed-time';wrap.append(text,time);$('report').replaceChildren(wrap);}
