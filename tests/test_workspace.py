@@ -1,0 +1,72 @@
+import time
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+import app
+import memory
+
+
+@pytest.fixture
+def workspace_storage(tmp_path, monkeypatch):
+    monkeypatch.setattr(memory, "BUCKET", "")
+    monkeypatch.setattr(memory, "LOCAL", tmp_path)
+    return memory.new_key()
+
+
+async def test_legacy_mockup_is_preserved_when_generating_another(workspace_storage, monkeypatch):
+    key = workspace_storage
+    first = {"proposal_id": 1, "spec": {"title": "Original"}}
+    await memory.write(key, {
+        "proposals": [{"id": 1}, {"id": 2}, {"id": 3}],
+        "recommended_id": 2,
+        "approval": {"proposal_id": 1, "started_at": time.time()},
+        "prototype": first,
+        "rating": 7,
+    })
+    generated = []
+
+    async def generate(proposal):
+        saved, _ = await memory.read(key)
+        assert saved["approvals"]["2"]["proposal_id"] == 2
+        generated.append(proposal["id"])
+        return {"title": "Second"}
+
+    monkeypatch.setattr(app.studio, "prototype", generate)
+    headers = {"Authorization": f"Bearer {key}"}
+    async with AsyncClient(transport=ASGITransport(app=app.app), base_url="http://test", headers=headers) as client:
+        reopened = (await client.get("/api/workspace")).json()
+        assert reopened["prototypes"] == {"1": {**first, "rating": 7}}
+        result = await client.post("/api/workspace/prototype", json={"proposal_id": 2})
+        assert result.status_code == 200
+        assert set(result.json()["prototypes"]) == {"1", "2"}
+        repeat = await client.post("/api/workspace/prototype", json={"proposal_id": 1})
+        assert repeat.status_code == 200
+        assert generated == [2]
+        assert (await client.post("/api/workspace/feedback", json={"proposal_id": 2, "rating": 4})).status_code == 200
+        assert (await client.post("/api/workspace/feedback", json={"proposal_id": 3, "rating": 5})).status_code == 409
+        saved = (await client.get("/api/workspace")).json()
+        assert saved["prototypes"]["1"] == {**first, "rating": 7}
+        assert saved["prototypes"]["2"]["rating"] == 4
+        assert "3" not in saved["approvals"]
+
+
+async def test_pending_approval_prevents_conflicting_writes(workspace_storage, monkeypatch):
+    key = workspace_storage
+    async with AsyncClient(transport=ASGITransport(app=app.app), base_url="http://test",
+                           headers={"Authorization": f"Bearer {key}"}) as client:
+        async def generate(proposal):
+            assert (await client.post("/api/workspace/prototype", json={"proposal_id": 2})).status_code == 409
+            assert (await client.post("/api/workspace/prototype", json={"proposal_id": 1})).status_code == 409
+            assert (await client.post("/api/workspace/feedback", json={"rating": 7})).status_code == 409
+            raise ValueError("Temporary mockup model error")
+
+        await memory.write(key, {"proposals": [{"id": 1}, {"id": 2}], "recommended_id": 1})
+        monkeypatch.setattr(app.studio, "prototype", generate)
+        assert (await client.post("/api/workspace/prototype", json={"proposal_id": 1})).status_code == 502
+
+        async def retry(proposal):
+            return {"title": "Recovered"}
+
+        monkeypatch.setattr(app.studio, "prototype", retry)
+        assert (await client.post("/api/workspace/prototype", json={"proposal_id": 2})).status_code == 200

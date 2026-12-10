@@ -2,15 +2,15 @@
 
 [Open iOS ReMock](https://ios-remock-jh5102-773581043508.northamerica-northeast2.run.app/)
 
-iOS ReMock helps independent iOS developers turn App Store feedback into something they can test. Ask about a category, a few competitors, or an idea. The research team retrieves listings and reviews, checks the cited report, and drafts two or three ideas. A separate judge scores each proposal against a rubric. Choose any proposal to generate an interactive, single-screen prototype.
+iOS ReMock helps independent iOS developers turn App Store feedback into something they can test. Ask about a category, a few competitors, or an idea. The research team retrieves listings and reviews, checks the cited report, and drafts two or three ideas. A separate judge scores each proposal against a rubric. Generate an interactive, single-screen prototype for any proposal you choose, then switch between saved mockups to compare them.
 
 iOS ReMock is a separate final-project application with its own repository, service, and storage. It reuses App Atlas's research engine and packaged evidence. The proposal comparison, hybrid retrieval, judging, approval, durable workspaces, and prototype experience were built for this project. **Research only** retains the earlier cited reports, live tool activity, app explorer, coverage, saved reports, and exports.
 
 ## Three grader tasks
 
 1. **Compare proposals.** From Research, choose **What’s behind the paywall?** and leave **Research & prototype** selected. Click **Start**. Expect a cited research report and two or three proposal cards. Open a card's judge score to see evidence, differentiation, feasibility, and a short explanation. Click a source ID to inspect the review behind a proposal. The recommended idea is highlighted.
-2. **Override the judge.** In the same run, choose **Prototype this idea** on a different proposal and confirm the choice. Expect a phone preview for the proposal marked **Your selection**. Fill its controls and press its primary button. The screen should display feedback and the values you entered. Every interaction in the preview is simulated locally.
-3. **Resume a project.** From the proposal page, use **Copy workspace key**. Refresh the page and go to **Saved reports → Prototype workspaces**. Reopen the workspace or paste its key and click **Reopen**. Expect the same proposals, recommendation, selection, and generated prototype. Try a rating from 1 to 10 and reopen to see it retained.
+2. **Override the judge.** In the same run, choose **Prototype this idea** on a different proposal and confirm the choice. Fill the controls in its phone preview and press its primary button. The screen displays feedback and your entered values. Generate a second mockup from another card, then click **View mockup** on either card to switch previews. Each new mockup requires your approval.
+3. **Resume a project.** From the proposal page, use **Copy workspace key**. Refresh the page and go to **Saved reports → Prototype workspaces**. Reopen the workspace or paste its key and click **Reopen**. Expect the same proposals, recommendation, and all generated mockups. Try rating each mockup and reopen to see its own rating retained.
 
 ## Class concepts
 
@@ -31,7 +31,7 @@ Reviews report individual experiences. Listings contain developer claims. The sa
 
 Run `uv run python scripts/eval_retrieval.py` to reproduce three scoped, hand-inspected retrieval comparisons. Both methods found the labeled paid-alert and offline notes reviews in the top eight. Hybrid search moved the offline notes result from rank 2 to rank 6. For the playback interruptions query, keyword search found one of three labeled reviews and hybrid search found all three. This small diagnostic set measures those examples only.
 
-Run `uv run python scripts/smoke_studio.py <deployed-url>` for the end-to-end model and storage check. A live-model test using Cloud Storage completed in 70 seconds. The judge recommended proposal 2, and approving proposal 1 generated its LocalVault Notes mockup. The API blocked a conflicting selection, reopened the saved workspace, and persisted its rating. That run used about US$0.157 in research, proposal, and judge tokens and US$0.003 in mockup tokens, at standard global rates. Review embeddings run locally without a per-query API charge.
+Run `uv run python scripts/smoke_studio.py <deployed-url>` for an end-to-end check of the judge override, on-demand generation of two mockups, and per-mockup ratings. An earlier live-model test with one mockup completed in 70 seconds. That run used about US$0.157 in research, proposal, and judge tokens and US$0.003 in mockup tokens, at standard global rates. Review embeddings run locally without a per-query API charge.
 
 ## Run and deploy
 

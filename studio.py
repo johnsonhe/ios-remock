@@ -133,6 +133,8 @@ One concise reason per proposal. Judge the evidence and scope independently of w
         "created_at": time.time(),
         "approval": None,
         "prototype": None,
+        "approvals": {},
+        "prototypes": {},
         "usage": research.usage_snapshot(),
     }
     await memory.write(key, saved)

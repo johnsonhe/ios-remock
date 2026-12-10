@@ -85,9 +85,8 @@
     return line;
   }
 
-  function renderMockup(saved, key) {
-    const {spec, proposal_id, elapsed, usage} = saved.prototype;
-    const proposal = saved.proposals.find(p => p.id === proposal_id);
+  function renderMockup(proposal, prototype, key) {
+    const {spec, elapsed, usage} = prototype;
     const wrapper = node('div', 'mockup-stage');
     const details = node('div', 'mockup-details');
     details.append(node('h2', '', 'Your interactive mockup'), node('h3', '', proposal.name),
@@ -102,11 +101,15 @@
       option.value = i;
       rating.append(option);
     }
-    rating.value = saved.rating || 8;
+    rating.value = prototype.rating || 8;
     const submitRating = node('button', 'secondary-button', 'Save rating');
     submitRating.onclick = async () => {
       submitRating.disabled = true;
-      try {await request('/feedback', key, {rating:Number(rating.value)});toast('Rating saved.');}
+      try {
+        const result = await request('/feedback', key, {proposal_id:proposal.id, rating:Number(rating.value)});
+        prototype.rating = result.rating;
+        toast('Rating saved.');
+      }
       catch (error) {toast(error.message);}
       finally {submitRating.disabled = false;}
     };
@@ -160,13 +163,13 @@
     return node('p', 'muted', items.join(' · '));
   }
 
-  function show(saved, key) {
+  function show(saved, key, previewId = saved.prototype?.proposal_id) {
     const view = ++version;
     remember(saved, key);
     target.classList.remove('hidden');
     const title = node('div', 'studio-header');
     const text = node('div');
-    text.append(node('h2', '', 'Compare app proposals'), node('p', 'muted', 'Choose one idea to prototype. The judge scores the evidence, differentiation, and scope.'));
+    text.append(node('h2', '', 'Compare app proposals'), node('p', 'muted', 'Generate a mockup for any idea you want to try.'));
     const copy = node('button', 'secondary-button', 'Copy workspace key');
     copy.onclick = async () => {
       try {await navigator.clipboard.writeText(key);toast('Workspace key copied. Treat it like a private link.');}
@@ -176,11 +179,27 @@
     const grid = node('div', 'proposal-grid');
     const status = node('p', 'studio-status');
     status.setAttribute('role', 'status');
-    target.replaceChildren(title, usageLine(saved.usage), grid, status);
-    const buttons = [];
+    const preview = node('div');
+    target.replaceChildren(title, usageLine(saved.usage), grid, status, preview);
+    const generateButtons = [];
+    const viewButtons = new Map();
+    const prototypes = saved.prototypes || {};
+
+    function viewMockup(id, scroll = false) {
+      const proposal = saved.proposals.find(p => p.id === id);
+      if (!proposal || !prototypes[id]) return;
+      previewId = id;
+      viewButtons.forEach((button, proposalId) => {
+        button.setAttribute('aria-pressed', String(proposalId === id));
+      });
+      const panel = renderMockup(proposal, prototypes[id], key);
+      preview.replaceChildren(panel);
+      if (scroll) panel.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+
     for (const proposal of saved.proposals) {
       const recommendation = proposal.id === saved.recommended_id;
-      const approved = saved.approval?.proposal_id === proposal.id;
+      const approved = saved.approvals?.[proposal.id];
       const card = node('article', 'proposal-card' + (recommendation ? ' recommended' : ''));
       if (recommendation) card.append(node('span', 'recommendation', 'Recommended to prototype'));
       card.append(node('h3', '', proposal.name), node('p', 'proposal-audience', proposal.audience), node('p', '', proposal.feature));
@@ -193,17 +212,24 @@
         node('p', '', `Evidence ${score.evidence}/5 (double weight) · Differentiation ${score.differentiation}/5 · Feasibility ${score.feasibility}/5`),
         node('p', '', score.reason));
       card.append(rubric);
-      if (!saved.prototype && (!saved.approval || approved)) {
-        const choose = node('button', 'primary-button', approved ? 'Retry approved mockup' : 'Prototype this idea');
-        buttons.push(choose);
+      if (prototypes[proposal.id]) {
+        const view = node('button', 'secondary-button', 'View mockup');
+        view.setAttribute('aria-label', 'View mockup for ' + proposal.name);
+        view.setAttribute('aria-pressed', 'false');
+        view.onclick = () => viewMockup(proposal.id, true);
+        viewButtons.set(proposal.id, view);
+        card.append(view, node('strong', 'selected-label', 'Mockup ready'));
+      } else {
+        const choose = node('button', 'primary-button', approved ? 'Retry mockup' : 'Prototype this idea');
+        generateButtons.push(choose);
         choose.onclick = async () => {
-          if (!approved && !window.confirm('Generate a mockup for ' + proposal.name + '?')) return;
-          buttons.forEach(button => {button.disabled = true;});
+          if (!window.confirm('Generate a mockup for ' + proposal.name + '?')) return;
+          generateButtons.forEach(button => {button.disabled = true;});
           status.textContent = 'Generating the mockup for ' + proposal.name + '…';
           try {
             const updated = await request('/prototype', key, {proposal_id:proposal.id});
             if (view === version) {
-              show(updated, key);
+              show(updated, key, proposal.id);
               target.querySelector('.mockup-stage')?.scrollIntoView({behavior:'smooth', block:'start'});
             }
           } catch (error) {
@@ -211,21 +237,20 @@
             try {
               const latest = await request('', key);
               if (view === version) {
-                show(latest, key);
+                show(latest, key, previewId);
                 target.querySelector('.studio-status').textContent = error.message;
               }
             } catch {
               status.textContent = error.message;
-              buttons.forEach(button => {button.disabled = false;});
+              generateButtons.forEach(button => {button.disabled = false;});
             }
           }
         };
         card.append(choose);
       }
-      if (approved) card.append(node('strong', 'selected-label', 'Your selection'));
       grid.append(card);
     }
-    if (saved.prototype) target.append(renderMockup(saved, key));
+    viewMockup(previewId);
   }
 
   window.remock = {

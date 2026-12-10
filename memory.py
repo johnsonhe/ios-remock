@@ -24,6 +24,19 @@ def new_key():
     return secrets.token_hex(32)
 
 
+def upgrade_workspace(saved):
+    """Expose old single-prototype workspaces with the same shape as new ones."""
+    approvals = saved.setdefault("approvals", {})
+    prototypes = saved.setdefault("prototypes", {})
+    if approval := saved.get("approval"):
+        approvals.setdefault(str(approval["proposal_id"]), approval)
+    if prototype := saved.get("prototype"):
+        entry = prototypes.setdefault(str(prototype["proposal_id"]), prototype.copy())
+        if "rating" in saved:
+            entry.setdefault("rating", saved["rating"])
+    return saved
+
+
 def object_name(key):
     if not KEY.fullmatch(key):
         raise FileNotFoundError

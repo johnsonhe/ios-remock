@@ -1,4 +1,4 @@
-"""Check the public studio workflow, choosing an idea other than the recommendation."""
+"""Check on-demand generation and reopening two proposal mockups."""
 import argparse
 import json
 from pathlib import Path
@@ -33,7 +33,7 @@ with httpx.Client(base_url=base, timeout=290) as client:
     key = created.pop("key")
     headers = {"Authorization": "Bearer " + key}
     assert len(created["proposals"]) in (2, 3)
-    assert not created["approval"] and not created["prototype"]
+    assert not created["approvals"] and not created["prototypes"]
     assert any(c["name"] == "hybrid_reviews" and c["result"].get("reviews") for c in done["result"]["tool_calls"])
     assert client.get("/api/workspace").status_code == 404
     assert client.post("/api/workspace/prototype", headers=headers, json={"proposal_id": 0}).status_code == 422
@@ -47,13 +47,26 @@ with httpx.Client(base_url=base, timeout=290) as client:
     finished = result.json()
     assert finished["approval"]["proposal_id"] == finished["prototype"]["proposal_id"] == pick["id"]
     assert finished["prototype"]["spec"]["inputs"]
-    assert client.post("/api/workspace/prototype", headers=headers, json={"proposal_id": created["recommended_id"]}).status_code == 409
-    assert client.get("/api/workspace", headers=headers).json() == finished
-    rating = client.post("/api/workspace/feedback", headers=headers, json={"rating": 8})
-    assert rating.json() == {"rating": 8}
-    assert client.get("/api/workspace", headers=headers).json()["rating"] == 8
-    print("Mockup:", finished["prototype"]["spec"]["title"], "→", finished["prototype"]["spec"]["action"], flush=True)
-    print("Proposal usage:", created["usage"], "Mockup usage:", finished["prototype"]["usage"], flush=True)
+    assert set(finished["prototypes"]) == {str(pick["id"])}
+    first = finished["prototype"]
+    second_id = created["recommended_id"]
+    result = client.post("/api/workspace/prototype", headers=headers, json={"proposal_id": second_id})
+    result.raise_for_status()
+    finished = result.json()
+    assert set(finished["prototypes"]) == {str(pick["id"]), str(second_id)}
+    assert finished["prototypes"][str(pick["id"])] == first
+    assert finished["prototype"]["proposal_id"] == second_id
+    for proposal_id, value in [(pick["id"], 8), (second_id, 6)]:
+        response = client.post("/api/workspace/feedback", headers=headers, json={"proposal_id": proposal_id, "rating": value})
+        response.raise_for_status()
+        assert response.json() == {"rating": value}
+    finished = client.get("/api/workspace", headers=headers).json()
+    assert finished["prototypes"][str(pick["id"])]["rating"] == 8
+    assert finished["prototypes"][str(second_id)]["rating"] == 6
+    repeated = client.post("/api/workspace/prototype", headers=headers, json={"proposal_id": pick["id"]})
+    assert repeated.status_code == 200 and repeated.json() == finished
+    for prototype in finished["prototypes"].values():
+        print("Mockup:", prototype["spec"]["title"], "→", prototype["spec"]["action"], flush=True)
     print("Verified in", round(time.monotonic() - start, 2), "seconds", flush=True)
     if args.output:
         args.output.write_text(json.dumps({"workspace": finished, "elapsed": done["elapsed"]}, ensure_ascii=False, indent=2))

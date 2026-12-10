@@ -211,6 +211,7 @@ class Approval(BaseModel):
 
 class Feedback(BaseModel):
     rating: int = Field(ge=1, le=10)
+    proposal_id: int | None = Field(default=None, ge=1, le=3)
 
 
 def workspace_key(request: Request) -> str:
@@ -223,7 +224,8 @@ def workspace_key(request: Request) -> str:
 
 async def load_workspace(key):
     try:
-        return await memory.read(key)
+        saved, generation = await memory.read(key)
+        return memory.upgrade_workspace(saved), generation
     except FileNotFoundError as exc:
         raise HTTPException(404, "Workspace not found.") from exc
     except Exception as exc:
@@ -247,6 +249,14 @@ async def get_workspace(request: Request):
     return saved
 
 
+def mockup_in_progress(saved):
+    cutoff = time.time() - studio.PROTOTYPE_TIMEOUT - 20
+    return any(
+        approval.get("started_at", 0) > cutoff and proposal_id not in saved["prototypes"]
+        for proposal_id, approval in saved["approvals"].items()
+    )
+
+
 @app.post("/api/workspace/prototype")
 async def generate_prototype(request: Request, approval: Approval):
     key = workspace_key(request)
@@ -254,13 +264,11 @@ async def generate_prototype(request: Request, approval: Approval):
     selected = next((p for p in saved["proposals"] if p["id"] == approval.proposal_id), None)
     if not selected:
         raise HTTPException(422, "Choose a proposal in this workspace.")
-    approved = saved.get("approval")
-    if approved and approved["proposal_id"] != selected["id"]:
-        raise HTTPException(409, "This workspace already has an approved proposal.")
-    if saved.get("prototype"):
+    proposal_id = str(selected["id"])
+    if proposal_id in saved["prototypes"]:
         return saved
-    if approved and time.time() - approved.get("started_at", 0) < studio.PROTOTYPE_TIMEOUT + 20:
-        raise HTTPException(409, "That mockup is already generating. Reopen the workspace shortly.")
+    if mockup_in_progress(saved):
+        raise HTTPException(409, "A mockup is already generating in this workspace. Try again shortly.")
     try:
         await asyncio.wait_for(CAPACITY.acquire(), timeout=3)
     except TimeoutError:
@@ -269,16 +277,22 @@ async def generate_prototype(request: Request, approval: Approval):
     usage = research.USAGE.set({})
     try:
         # Persist the human decision before making any mockup model call.
-        saved["approval"] = {"proposal_id": selected["id"], "started_at": time.time()}
+        decision = {"proposal_id": selected["id"], "started_at": time.time()}
+        saved["approvals"][proposal_id] = decision
         generation = await update_workspace(key, saved, generation)
         try:
             spec = await studio.prototype(selected)
         except Exception as exc:
-            saved["approval"]["started_at"] = 0
+            decision["started_at"] = 0
             await update_workspace(key, saved, generation)
             raise HTTPException(502, "Mockup generation could not finish. Retry the approved proposal.") from exc
-        saved["prototype"] = {"proposal_id": selected["id"], "spec": spec, "usage": research.usage_snapshot(),
-                              "elapsed": round(time.monotonic() - start, 2)}
+        prototype = {"proposal_id": selected["id"], "spec": spec, "usage": research.usage_snapshot(),
+                     "elapsed": round(time.monotonic() - start, 2)}
+        saved["prototypes"][proposal_id] = prototype
+        # Keep the singular fields pointing to the latest completed mockup for older clients.
+        saved["approval"] = decision
+        saved["prototype"] = prototype
+        saved.pop("rating", None)
         await update_workspace(key, saved, generation)
         logging.getLogger("uvicorn.error").info("studio_stage=prototype_ready recommended_selected=%s elapsed_ms=%s",
                                                 selected["id"] == saved["recommended_id"], round((time.monotonic() - start) * 1000))
@@ -292,9 +306,16 @@ async def generate_prototype(request: Request, approval: Approval):
 async def workspace_feedback(request: Request, feedback: Feedback):
     key = workspace_key(request)
     saved, generation = await load_workspace(key)
-    if not saved.get("prototype"):
-        raise HTTPException(409, "Generate a mockup before rating it.")
-    saved["rating"] = feedback.rating
+    if mockup_in_progress(saved):
+        raise HTTPException(409, "Wait for the current mockup to finish before saving a rating.")
+    latest_id = (saved.get("prototype") or {}).get("proposal_id")
+    proposal_id = feedback.proposal_id if feedback.proposal_id is not None else latest_id
+    prototype = saved["prototypes"].get(str(proposal_id))
+    if not prototype:
+        raise HTTPException(409, "Generate this proposal's mockup before rating it.")
+    prototype["rating"] = feedback.rating
+    if proposal_id == latest_id:
+        saved["rating"] = feedback.rating
     await update_workspace(key, saved, generation)
     return {"rating": feedback.rating}
 

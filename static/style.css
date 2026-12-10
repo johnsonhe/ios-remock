@@ -1575,6 +1575,7 @@ footer { font-size: 10px; }
 .proposal-card p {font-size:13px;margin:0;line-height:1.52;}
 .proposal-card .proposal-audience {font-weight:650;}
 .proposal-card .primary-button {margin-top:auto;}
+.proposal-card .secondary-button[aria-pressed="true"] {border-color:#839c59;background:#e1ebd5;}
 .recommendation {padding:4px 8px;background:#e1ebd5;color:#31441c;border-radius:6px;font-weight:700;font-size:11px;}
 .proposal-rubric {font-size:12px;padding:7px 0;}
 .proposal-rubric summary {cursor:pointer;font-weight:650;}
