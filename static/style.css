@@ -157,8 +157,8 @@ main { max-width: 1296px; padding: 30px 32px 0; margin: auto; }
 .composer textarea::placeholder, .remock-resume input::placeholder { color: #697466; }
 .composer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
 .composer-actions { display: flex; }
-.workflow-label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .8rem; }
-#start-button { background: var(--lime); color: #172517; min-width: 103px; }
+.composer-hint { color: var(--muted); font-size: .8rem; }
+#start-button { background: var(--lime); color: #172517; white-space: nowrap; }
 #start-button:hover { background: #c9e575; }
 .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 32px 0 12px; }
 .section-heading h2 { margin: 0; font: 400 1.8rem/1 var(--serif); letter-spacing: -.035em; }
@@ -316,7 +316,8 @@ footer a:hover { text-decoration: underline; }
   .demo-tide { height: 20px; }
   .hero-preview figcaption { margin-top: 11px; }
   .composer { margin-top: 12px; padding: 12px; }
-  .workflow-label > span { display: none; }
+  .composer-bottom { flex-wrap: wrap; }
+  .composer-actions { margin-left: auto; }
   .section-heading { margin-top: 25px; }
   .section-heading > span { display: none; }
   .prompt-cards { gap: 7px; }
@@ -335,7 +336,7 @@ footer a:hover { text-decoration: underline; }
   .loading-orbit { animation: none; }
 }
 /* Proposal comparison and interactive prototype */
-.workflow-label select,.remock-resume input,.mockup-rating select {border:1px solid #dedede; background:white; border-radius:8px; padding:8px; font:inherit;}
+.remock-resume input,.mockup-rating select {border:1px solid #dedede; background:white; border-radius:8px; padding:8px; font:inherit;}
 .studio-results {margin:18px 0 28px;}
 .studio-header {display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:12px;}
 .studio-header h2,.mockup-details h2 {font-size:25px;margin:0 0 5px;letter-spacing:-.04em;}
@@ -460,7 +461,7 @@ footer a:hover { text-decoration: underline; }
 @media(max-width:700px){.concept-screens{grid-template-columns:minmax(0,350px);}.concept-stage{padding:13px;}}
 
 /* The studio frames the generated screens and keeps their palettes local. */
-.workflow-label select, .remock-resume input, .mockup-rating select { background: #f4f6ee; border-color: var(--line); color: var(--ink); }
+.remock-resume input, .mockup-rating select { background: #f4f6ee; border-color: var(--line); color: var(--ink); }
 .studio-header { align-items: flex-end; }
 .studio-header h2, .mockup-details h2 { font: 400 clamp(1.9rem,4vw,2.8rem)/1.08 var(--serif); letter-spacing: -.05em; }
 .studio-header p { font-size: .86rem; }

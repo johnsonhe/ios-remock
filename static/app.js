@@ -63,7 +63,7 @@ $('research-form').addEventListener('submit', async event=>{
   renderLoading();setBusy(true);state.started=Date.now();state.timer=setInterval(()=>{const e=$('elapsed-time');if(e){const seconds=Math.floor((Date.now()-state.started)/1000);e.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');}},1000);
   const controller=new AbortController();state.controller=controller;
   try {
-    const response=await fetch('/chat/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,session_id:state.sessionId,workflow:$('workflow').value}),signal:controller.signal});
+    const response=await fetch('/chat/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:question,session_id:state.sessionId,workflow:'studio'}),signal:controller.signal});
     if(!response.ok){const body=await response.json().catch(()=>({detail:'The research service is unavailable.'}));throw new Error(body.detail||'Request failed.');}
     const reader=response.body.getReader();const decoder=new TextDecoder();let buffer='';let finished=false;
     while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const blocks=buffer.split('\n\n');buffer=blocks.pop();for(const block of blocks){const line=block.split('\n').find(x=>x.startsWith('data: '));if(line){const e=JSON.parse(line.slice(6));handleEvent(e);if(e.type==='done')finished=true;}}}
@@ -164,7 +164,6 @@ $('how-it-works').onclick = () => {
     ['Start with a category or idea', 'The Lead sends independent researchers to retrieve app listings and review evidence.'],
     ['Compare proposals', 'Read the review citations and open each judge score to see its reasoning.'],
     ['Choose one to prototype', 'Confirm any proposal to generate two concept screens. Reopen it later from Saved reports.'],
-    ['Research only', 'Use the workflow menu to get a cited report without generating proposals.'],
   ]) content.append(node('h3', '', heading), node('p', '', description));
 };
 $('saved-count').textContent=readSaved().length;showView(location.hash.slice(1)||'research');loadOverview();
