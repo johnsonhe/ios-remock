@@ -13,10 +13,12 @@ For evaluation, I would source example tests by hand labeling relevant reviews a
 
 ## Token cost
 
-For token cost, we will use Gemini-3.5-flash for our lead, writer, evidence checker, proposal writing, judging, and mockup generation agents. For our research agents we will use Gemini-3.5-flash-lite. Based on that split, for the research, proposal, and recommendation portion, I’m estimating a cost of 0.05 cents and an additional 0.02 cents for the mockup generation; for a total of 0.07 cents.
+For token cost, we will use Gemini-3.5-flash for our lead, writer, evidence checker, proposal writing, judging, and mockup generation agents. For our research agents we will use Gemini-3.5-flash-lite. Based on that split, for the research, proposal, and recommendation portion, I’m estimating a cost of $0.15 and an additional $0.01 for the mockup generation; for a total of $0.16.
 
 ## Metrics
 
 For metrics, I would track how many users who actually enter a query reach the proposal stage and actually select and generate a mockup and what % select the model recommendation proposal. I would also track how long each stage/agent takes with tracing along with the total cost for each run. I would also survey users on whether they like the selected mockup on a scale of 1-10.
 
 ## Risks
+
+For risks, my main concern was that sometimes the proposal ideas would be too similar and as a result, come up with very basic mockups that were very visually similar as well. This ended up happening in the first version, but now we have implemented a variety of distinct layouts, and check outcomes against each other so they look different.
