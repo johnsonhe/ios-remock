@@ -275,7 +275,7 @@ pre { max-width: 100%; overflow: auto; white-space: pre-wrap; overflow-wrap: any
 .saved-card h3, .empty-state h2 { margin: 0 0 5px; }
 .saved-card small, .saved-card p, .empty-state p { color: var(--muted); }
 #saved-workspaces { margin-bottom: 28px; }
-#saved-workspaces h2 { font-size: 1.1rem; }
+#saved-workspaces h2, #saved-reports h2 { font-size: 1.1rem; }
 .remock-resume input { min-width: 0; max-width: 100%; }
 footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 35px; padding: 17px 0 24px; border-top: 1px solid var(--line); font-size: .74rem; color: var(--muted); }
 footer div { display: flex; flex-wrap: wrap; gap: 14px; }

@@ -6,7 +6,10 @@
   const storageKey = 'remock-workspaces';
 
   function savedKeys() {
-    try {return JSON.parse(localStorage.getItem(storageKey) || '[]');}
+    try {
+      const items = JSON.parse(localStorage.getItem(storageKey));
+      return Array.isArray(items) ? items : [];
+    }
     catch {return [];}
   }
 
@@ -15,6 +18,12 @@
     entries.unshift({key, title:saved.question.slice(0, 160)});
     try {localStorage.setItem(storageKey, JSON.stringify(entries.slice(0, 30)));}
     catch {toast('Copy your workspace key to reopen this project later.');}
+    refreshSavedWorkspaces();
+  }
+
+  function refreshSavedWorkspaces() {
+    updateSavedCount();
+    if (location.hash === '#reports') list();
   }
 
   function request(path, key, payload) {
@@ -65,7 +74,9 @@
       finally {submit.disabled = false;}
     };
     list.append(node('h2', '', 'Prototype workspaces'), form);
-    for (const item of savedKeys()) {
+    const entries = savedKeys();
+    if (!entries.length) list.append(node('p', 'muted', 'Completed prototype workspaces appear here automatically in this browser. You can also reopen one with its workspace key.'));
+    for (const item of entries) {
       const button = node('button', 'secondary-button saved-workspace', item.title);
       button.onclick = async () => {
         if (state.controller) return toast('Wait for the current research run.');
@@ -351,8 +362,12 @@
 
   window.remock = {
     show, list,
+    savedCount: () => savedKeys().length,
     clear() {version++;target.classList.add('hidden');target.replaceChildren();},
     notice(message) {target.classList.remove('hidden');target.replaceChildren(node('p', 'studio-status', message));},
   };
-  if (location.hash === '#reports') list();
+  window.addEventListener('storage', event => {
+    if (event.key === storageKey || event.key === null) refreshSavedWorkspaces();
+  });
+  refreshSavedWorkspaces();
 })();
